@@ -14,7 +14,7 @@
   <main id="home" class="home">
     <nav class="topbar">
       <div class="brand"><span class="brand-mark">F</span><span>FlameBrowser</span></div>
-      <div class="account-area"><button id="accountBtn" class="ghost">Sign in</button><div id="accountMenu" class="account-menu hidden"><button id="logoutBtn">Sign out</button></div></div><button id="openBrowser" class="ghost">Open Browser</button>
+      <div class="account-area"><button id="accountBtn" class="ghost">Sign in</button><button id="adminBtn" class="ghost hidden" type="button">Admin panel</button><div id="accountMenu" class="account-menu hidden"><button id="logoutBtn">Sign out</button></div></div><button id="openBrowser" class="ghost">Open Browser</button>
     </nav>
 
     <section class="hero">
@@ -83,7 +83,7 @@
         <button>Go</button>
       </form>
 
-      <button id="settingsBtn" class="newtab">⚙ Settings</button><button id="newTabBtn" class="newtab">+ New tab</button>
+      <button id="adminBtn" class="newtab hidden" type="button">Admin</button><button id="settingsBtn" class="newtab">⚙ Settings</button><button id="newTabBtn" class="newtab">+ New tab</button>
     </header>
 
     <div id="tabs" class="tabs"></div>
@@ -118,6 +118,15 @@
       <p class="settings-note">Transport changes apply to new requests. Reload the current page after switching for the cleanest result.</p>
     </aside>
   </main>
+
+
+  <section id="adminPanel" class="admin-panel hidden" aria-label="Administrator panel">
+    <header><div><h2>FlameBrowser Admin</h2><p>Administrator controls</p></div><button id="adminClose" type="button">×</button></header>
+    <div class="admin-stats"><div><strong id="onlineCount">0</strong><span>Online now</span></div><div><strong>●</strong><span>Site power</span></div></div>
+    <section class="admin-section"><h3>Online users</h3><div id="onlineUsers"><p>Loading online users…</p></div></section>
+    <section class="admin-section"><h3>Site power</h3><p id="powerAdminStatus">Site is online.</p><button id="powerOffBtn" class="power-off-btn" type="button">Power off site</button><button id="releaseVersionBtn" class="release-btn hidden" type="button">Release version</button><small>Power off requires two clicks. Release becomes available after 48 hours.</small></section>
+  </section>
+  <section id="powerScreen" class="power-screen hidden" aria-live="polite"><div class="power-aura"><div id="powerDot" class="power-dot"></div></div><p id="powerTimer">Processing power…</p></section>
 
   <div id="authModal" class="modal hidden">
     <div class="auth-card">
