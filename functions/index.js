@@ -27,11 +27,12 @@ exports.verifyPowerAccessCode = onCall(
       const data = snap.exists ? snap.data() : {};
       const blockedUntilMs = Number(data.blockedUntilMs || 0);
       if (blockedUntilMs > now) return { blocked: true };
-      const count = Number(data.count || 0);
+      const windowStart = Number(data.windowStartedAtMs || 0);
+      const count = windowStart && now - windowStart < 15 * 60 * 1000 ? Number(data.count || 0) : 0;
       const nextCount = count + 1;
       tx.set(attemptRef, {
         count: nextCount,
-        windowStartedAtMs: Number(data.windowStartedAtMs || now),
+        windowStartedAtMs: count ? windowStart : now,
         blockedUntilMs: nextCount >= 8 ? now + 15 * 60 * 1000 : 0,
         updatedAt: Timestamp.now()
       });
