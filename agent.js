@@ -7,6 +7,16 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "flameproxy-30d7f";
 const COLLECTION = "agentRequests";
 const AGENT_ID = process.env.AGENT_ID || `flamelearning-${os.hostname()}`;
+const WISP_PUBLIC_URL = process.env.WISP_PUBLIC_URL || "wss://lac7osha.free.tryportwarp.cc:18353/wisp/";
+
+function validateWispUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error("WISP_PUBLIC_URL must be a valid URL."); }
+  if (url.protocol !== "wss:" || !url.pathname.endsWith("/wisp/")) {
+    throw new Error("WISP_PUBLIC_URL must use wss:// and end with /wisp/.");
+  }
+  return url.href;
+}
 
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   console.error("Missing GOOGLE_APPLICATION_CREDENTIALS. Set it to your Firebase service-account JSON file path.");
@@ -20,6 +30,16 @@ initializeApp({
 
 const db = getFirestore();
 const active = new Set();
+const wispUrl = validateWispUrl(WISP_PUBLIC_URL);
+
+// Publish one shared endpoint for every website visitor. The Admin SDK writes
+// this document; Firestore rules allow visitors to read it but not modify it.
+await db.doc("publicConfig/wisp").set({
+  wispUrl,
+  agentId: AGENT_ID,
+  updatedAt: FieldValue.serverTimestamp()
+}, { merge: true });
+console.log(`[agent] published shared Wisp endpoint: ${wispUrl}`);
 let stopping = false;
 
 function validatePreferences(input) {
