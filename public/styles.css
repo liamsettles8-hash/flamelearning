@@ -93,3 +93,12 @@ body.compact .tabs{height:36px}
 .quota-card { max-width: 520px; }
 .quota-card p { line-height: 1.55; }
 .google-fallback { width: 320px; max-width: 100%; margin: 0 auto; display:block; }
+
+
+.agent-panel{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));border-radius:18px;padding:20px}
+.agent-actions{display:flex;gap:10px;flex-wrap:wrap}
+.agent-actions button{border:1px solid var(--line);border-radius:11px;padding:11px 15px;background:#1b202b;color:var(--text);font-weight:700;cursor:pointer}
+.agent-actions button:hover{border-color:rgba(255,159,67,.45)}
+.agent-actions button:disabled{opacity:.55;cursor:wait}
+.agent-task-status{color:var(--muted);font-size:14px;min-height:20px}
+.agent-task-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;padding:13px;border-radius:11px;background:#090c12;border:1px solid var(--line);color:#b9c5d8;font-size:12px}
