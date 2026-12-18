@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /agentRequests/{requestId} {
+      // Signed-in users may create only their own supported, pending requests.
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.id == requestId
+        && request.resource.data.status == "pending"
+        && request.resource.data.type in ["refresh_status", "sync_preferences"]
+        && request.resource.data.keys().hasOnly([
+          "id", "uid", "type", "status", "createdAt", "settings"
+        ]);
+      // Users can read only their own request/result. The Admin SDK agent bypasses rules.
+      allow get, list: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      // Client-side status/result changes are not allowed.
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
