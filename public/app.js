@@ -129,7 +129,7 @@ function saveLocalBookmarks(v) { localStorage.setItem("bookmarks", JSON.stringif
 function collectTabs() { return tabs.map(t => ({url:t.url, title:t.title || "New tab"})).slice(0, 100); }
 async function saveCloud() {
   const f = firebase();
-  if (!f?.auth?.currentUser) return;
+  if (!f?.auth?.currentUser || guestMode) return;
   try {
     await f.firestore.setDoc(f.firestore.doc(f.db, "users", f.auth.currentUser.uid), {
       email: f.auth.currentUser.email || "", name: f.auth.currentUser.displayName || "", bookmarks: localBookmarks(), tabs: collectTabs(), customShortcuts: readCustomShortcuts(), settings: prefs(), updatedAt: f.firestore.serverTimestamp()
@@ -167,6 +167,28 @@ async function submitAuth(e) {
   catch(e) { $("#authError").textContent = e.message; }
 }
 async function signOut() { try { await firebase().signOut(); } catch(e) { console.warn(e); } }
+
+async function continueAsGuest() {
+  const accepted = window.confirm(
+    "Continue as Guest? Your data will not be saved to your FlameBrowser account or synced across devices. Some settings and activity may remain in this browser."
+  );
+  if (!accepted) return;
+
+  guestMode = true;
+  try {
+    if (firebase()?.auth?.currentUser) await firebase().signOut();
+  } catch (error) {
+    guestMode = false;
+    setStatus("Could not start guest mode: " + (error.message || "Sign-out failed."));
+    return;
+  }
+
+  currentUser = null;
+  $("#accountMenu")?.classList.add("hidden");
+  closeAuth();
+  setUserUI();
+  setStatus("Browsing as Guest — account sync is off.");
+}
 
 async function setupGoogle() {
   const btn = $("#googleBtn");
@@ -635,4 +657,4 @@ for (const key of ["proxy","startup","smoothLoading","compactTabs"]) {
   el?.addEventListener("change", scheduleSync);
 }
 
-window.addEventListener("beforeunload", () => { if (currentUser) saveCloud(); });
+window.addEventListener("beforeunload", () => { if (currentUser && !guestMode) saveCloud(); });
