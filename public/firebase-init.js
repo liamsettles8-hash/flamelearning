@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut as firebaseSignOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, updateDoc, getDoc, onSnapshot, serverTimestamp, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, updateDoc, getDoc, onSnapshot, serverTimestamp, query, where, orderBy, limit, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -25,7 +25,7 @@ window.FlameFirebase = {
   },
   signOut: () => firebaseSignOut(auth),
   onAuth: (fn) => onAuthStateChanged(auth, fn),
-  firestore: { collection, doc, setDoc, updateDoc, getDoc, onSnapshot, serverTimestamp, query, where, orderBy, limit }
+  firestore: { collection, doc, setDoc, updateDoc, getDoc, onSnapshot, serverTimestamp, query, where, orderBy, limit, deleteDoc }
 };
 
 try { await getRedirectResult(auth); } catch (e) { console.warn("[Firebase] redirect sign-in result:", e); }
