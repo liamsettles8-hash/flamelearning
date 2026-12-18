@@ -50,6 +50,11 @@ exports.verifyPowerAccessCode = onCall(
       throw new HttpsError("permission-denied", "Incorrect access code.");
     }
 
+    const powerSnap = await db.collection("siteControl").doc("state").get();
+    if (!powerSnap.exists || powerSnap.data()?.poweredOff !== true) {
+      throw new HttpsError("failed-precondition", "Temporary access is available only during power-down.");
+    }
+
     const unlockUntilMs = now + 60 * 60 * 1000;
     await db.collection("siteControl").doc("accessWindow").set({
       unlockUntilMs,
