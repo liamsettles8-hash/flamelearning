@@ -243,12 +243,17 @@ function showPowerCodePanel(){
   modal.classList.remove("hidden");modal.querySelector("#powerAccessCode").focus();
 }
 function setupPowerScreenAccess(){
-  const screen=$("#powerScreen");if(!screen)return;
-  screen.addEventListener("click",()=>{
-    if(isAdmin||accessWindowUntilMs>Date.now()||!currentPowerState.poweredOff)return;
+  if(window.__powerAccessClickHandler)return;
+  window.__powerAccessClickHandler=(event)=>{
+    if(!currentPowerState.poweredOff||accessWindowUntilMs>Date.now())return;
+    if(event.target?.closest?.("#powerCodeModal"))return;
     powerClickCount++;
-    if(powerClickCount>=10){powerClickCount=0;showPowerCodePanel();}
-  });
+    if(powerClickCount>=10){
+      powerClickCount=0;
+      showPowerCodePanel();
+    }
+  };
+  document.addEventListener("click",window.__powerAccessClickHandler,true);
 }
 
 function bootAuth() {
