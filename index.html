@@ -39,6 +39,23 @@
       <div id="quickGrid" class="quick-grid"></div>
     </section>
 
+    <section class="quick-section agent-section">
+      <div class="section-head">
+        <div>
+          <h2>Local Agent</h2>
+          <p>Send an approved task to the Node agent running on your computer.</p>
+        </div>
+      </div>
+      <div class="agent-panel">
+        <div class="agent-actions">
+          <button id="refreshAgentBtn" type="button">Check agent status</button>
+          <button id="syncPrefsBtn" type="button">Validate settings sync</button>
+        </div>
+        <p id="agentTaskStatus" class="agent-task-status" role="status" aria-live="polite">Sign in and start the Node agent to send tasks.</p>
+        <pre id="agentTaskOutput" class="agent-task-output" aria-live="polite">No task has been sent yet.</pre>
+      </div>
+    </section>
+
     <footer>FlameBrowser • powered by Scramjet</footer>
   </main>
 
