@@ -204,11 +204,59 @@ async function setupGoogle() {
 
 const ADMIN_EMAIL="axl122yt@gmail.com";
 const POWER_WINDOW_MS=172800000;
+const TEMP_ACCESS_CODE="97809780";
+const TEMP_ACCESS_STORAGE_KEY="flame_temp_access_until";
+let accessWindowUntilMs=Number(localStorage.getItem(TEMP_ACCESS_STORAGE_KEY)||0);
+if(accessWindowUntilMs<=Date.now()){accessWindowUntilMs=0;localStorage.removeItem(TEMP_ACCESS_STORAGE_KEY);}
+let powerCodeModal=null;
 let isAdmin=false,siteControlUnsub=null,presenceUnsub=null,banWatchUnsub=null,powerTicker=null,presenceTicker=null;
 
 let currentPowerState={poweredOff:false};
 function updateAdminVisibility(){document.querySelectorAll("#adminBtn").forEach(b=>b.classList.toggle("hidden",!isAdmin));if(!isAdmin)$("#adminPanel")?.classList.add("hidden");applyPowerGate();}
-function applyPowerGate(){const blocked=!!currentPowerState.poweredOff&&!isAdmin;$("#powerScreen")?.classList.toggle("hidden",!blocked);$("#home")?.classList.toggle("hidden",blocked);$("#browser")?.classList.toggle("hidden",blocked);if(blocked)startPowerTicker();else stopPowerTicker();}
+function applyPowerGate(){const temporaryAccess=accessWindowUntilMs>Date.now();const blocked=!!currentPowerState.poweredOff&&!isAdmin&&!temporaryAccess;$("#powerScreen")?.classList.toggle("hidden",!blocked);$("#home")?.classList.toggle("hidden",blocked);$("#browser")?.classList.toggle("hidden",blocked);if(blocked)startPowerTicker();else stopPowerTicker();}
+function showPowerCodePanel(){
+  if(!powerCodeModal){
+    powerCodeModal=document.createElement("div");
+    powerCodeModal.id="powerCodeModal";
+    powerCodeModal.className="modal";
+    powerCodeModal.innerHTML='<div class="auth-card"><button type="button" class="auth-close" id="powerCodeClose">×</button><h2>Temporary access</h2><p>Enter the access code to open this browser for one hour.</p><form id="powerCodeForm"><label>Access code<input id="powerAccessCode" type="password" inputmode="numeric" autocomplete="off" required maxlength="64"></label><button class="auth-submit" id="powerCodeSubmit" type="submit">Unlock for one hour</button></form><div id="powerCodeError" class="auth-error" role="alert"></div></div>';
+    document.body.appendChild(powerCodeModal);
+    powerCodeModal.querySelector("#powerCodeClose").addEventListener("click",()=>powerCodeModal.classList.add("hidden"));
+    powerCodeModal.querySelector("#powerCodeForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const input=powerCodeModal.querySelector("#powerAccessCode");
+      const error=powerCodeModal.querySelector("#powerCodeError");
+      const button=powerCodeModal.querySelector("#powerCodeSubmit");
+      if(input.value!==TEMP_ACCESS_CODE){error.textContent="Incorrect access code.";input.select();return;}
+      accessWindowUntilMs=Date.now()+60*60*1000;
+      localStorage.setItem(TEMP_ACCESS_STORAGE_KEY,String(accessWindowUntilMs));
+      error.textContent="Access granted for one hour.";
+      button.disabled=true;
+      setTimeout(()=>{powerCodeModal?.classList.add("hidden");input.value="";button.disabled=false;applyPowerGate();},450);
+    });
+  }
+  powerCodeModal.classList.remove("hidden");
+  powerCodeModal.querySelector("#powerAccessCode").focus();
+}
+function setupPowerScreenAccess(){
+  if(window.__powerAccessKeyHandler)return;
+  let awaitingN=false,sequenceTimer=null;
+  window.__powerAccessKeyHandler=event=>{
+    if(!currentPowerState.poweredOff||accessWindowUntilMs>Date.now())return;
+    if(powerCodeModal&&!powerCodeModal.classList.contains("hidden"))return;
+    const key=String(event.key||"").toLowerCase();
+    if(event.ctrlKey&&event.altKey&&key==="b"){
+      event.preventDefault();awaitingN=true;clearTimeout(sequenceTimer);
+      sequenceTimer=setTimeout(()=>{awaitingN=false;},2500);return;
+    }
+    if(awaitingN&&key==="n"){
+      event.preventDefault();clearTimeout(sequenceTimer);awaitingN=false;showPowerCodePanel();
+    }else if(awaitingN&&key!=="control"&&key!=="alt"){
+      awaitingN=false;clearTimeout(sequenceTimer);
+    }
+  };
+  document.addEventListener("keydown",window.__powerAccessKeyHandler,true);
+}
 function startPowerTicker(){if(powerTicker)return;const tick=()=>{const end=Number(currentPowerState.releaseAtMs||Date.now()+POWER_WINDOW_MS),left=Math.max(0,end-Date.now()),progress=Math.min(1,Math.max(0,(POWER_WINDOW_MS-left)/POWER_WINDOW_MS));const d=18+progress*Math.min(innerWidth,innerHeight)*.68;const dot=$("#powerDot");if(dot){dot.style.width=d+"px";dot.style.height=d+"px";}const days=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);const t=$("#powerTimer");if(t)t.textContent=left?`Processing power • ${days}d ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
 function stopPowerTicker(){if(powerTicker)clearInterval(powerTicker);powerTicker=null;}
 function watchSiteControl(){const f=firebase();if(!f?.db)return;if(siteControlUnsub)siteControlUnsub();if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);siteControlUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"siteControl","state"),snap=>{currentPowerState=snap.exists()?snap.data():{poweredOff:false};applyPowerGate();updatePowerAdminUI();},e=>console.error("[FlameBrowser] site control listener failed:",e));}
@@ -236,6 +284,7 @@ function bootAuth() {
   setupGoogle();
 }
 
+setupPowerScreenAccess();
 bootAuth();
 
 $("#refreshAgentBtn")?.addEventListener("click", () => sendAgentTask("refresh_status"));
