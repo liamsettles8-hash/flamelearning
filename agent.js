@@ -11,7 +11,7 @@ const WISP_PUBLIC_ADDRESS = process.env.WISP_PUBLIC_ADDRESS || "lac7osha.free.tr
 
 function validateWispAddress(value) {
   const address = String(value || "").trim();
-  if (!/^[a-z0-9.-]+:\\d+$/i.test(address)) {
+  if (!/^[a-z0-9.-]+:\d+$/i.test(address)) {
     throw new Error("WISP_PUBLIC_ADDRESS must be host:port only (no protocol or path).");
   }
   return address;
