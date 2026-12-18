@@ -143,7 +143,8 @@ async function restoreCloudData() {
     const snap = await f.firestore.getDoc(f.firestore.doc(f.db, "users", f.auth.currentUser.uid));
     if (!snap.exists()) return;
     const data = snap.data();
-    if (Array.isArray(data.bookmarks)) saveLocalBookmarks(data.bookmarks);\n    if (Array.isArray(data.customShortcuts)) { localStorage.setItem("customShortcuts", JSON.stringify(data.customShortcuts)); renderCustomShortcuts(); }
+    if (Array.isArray(data.bookmarks)) saveLocalBookmarks(data.bookmarks);
+    if (Array.isArray(data.customShortcuts)) { localStorage.setItem("customShortcuts", JSON.stringify(data.customShortcuts)); renderCustomShortcuts(); }
     if (data.settings && typeof data.settings === "object") { for (const [k,v] of Object.entries(data.settings)) localStorage.setItem(k, String(v)); loadSettingsUI(); }
     if (!window.__flameCloudTabsRestored && Array.isArray(data.tabs) && data.tabs.length && controller) {
       window.__flameCloudTabsRestored = true;
