@@ -360,14 +360,12 @@ async function getSharedWispUrl() {
     throw new Error("The Wisp address has not been published yet. Start the FlameLearning agent on the host PC.");
   }
 
-  let parsed;
-  try { parsed = new URL(value); } catch {
-    throw new Error("Firebase contains an invalid Wisp address.");
+  // Firebase stores only host:port. Build the Wisp WebSocket URL here.
+  const address = value.trim();
+  if (!/^[a-z0-9.-]+:\\d+$/i.test(address)) {
+    throw new Error("Firebase Wisp address must be host:port only.");
   }
-  if (parsed.protocol !== "wss:" || !parsed.pathname.endsWith("/wisp/")) {
-    throw new Error("Firebase Wisp address must be a secure WSS URL ending in /wisp/.");
-  }
-  return parsed.href;
+  return `wss://${address}/wisp/`;
 }
 
 async function bootScramjet() {
