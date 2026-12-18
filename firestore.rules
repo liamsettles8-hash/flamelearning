@@ -12,6 +12,15 @@ service cloud.firestore {
       allow create, update: if isAdmin() && docId == "state";
       allow delete: if isAdmin();
     }
+    // Publicly readable temporary access window; only the Cloud Function writes it.
+    match /siteControl/accessWindow {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+    match /accessAttempts/{attemptId} {
+      allow read, write: if false;
+    }
+
     match /presence/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.uid == uid
