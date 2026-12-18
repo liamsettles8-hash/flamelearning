@@ -8,7 +8,7 @@ This Node.js worker publishes the shared Wisp endpoint to Firestore and watches 
 2. In Firebase Console, open Project settings → Service accounts and generate a Firebase Admin SDK service-account key.
 3. Save the downloaded JSON beside `agent.js` as `serviceAccount.json`.
 4. Copy `.env.example` to `.env`.
-5. Confirm `WISP_PUBLIC_ADDRESS` is the public tunnel address in host:port format (no protocol or path) for the running Wisp tunnel. The current configured value is `lac7osha.free.tryportwarp.cc:18353`.
+5. Confirm `WISP_PUBLIC_ADDRESS` is the public tunnel address in host:port format (no protocol or path) for the running Wisp tunnel. The current configured value is `j1a4w9kh.free.tryportwarp.cc:443`.
 6. Run:
 
 ```bash
