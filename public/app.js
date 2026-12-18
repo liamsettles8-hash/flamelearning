@@ -355,51 +355,47 @@ function normalizeWispAddress(value) {
 }
 
 async function getSharedWispUrl() {
-  // agent-config.js is a static fallback; Firestore remains the shared source
-  // when it is reachable and contains a valid host:port value.
-  const configuredAddress = normalizeWispAddress(window.FLAME_CONFIG?.wispAddress);
-  let sharedAddress = "";
-
-  for (let attempt = 0; attempt < 50 && !window.FlameFirebase; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-
-  const f = firebase();
-  if (f?.db && f?.firestore?.getDoc && f?.firestore?.doc) {
-    try {
-      const configRef = f.firestore.doc(f.db, "publicConfig", "wisp");
-      const snapshot = await f.firestore.getDoc(configRef);
-      if (snapshot.exists()) {
-        sharedAddress = normalizeWispAddress(snapshot.data()?.wispUrl);
-      }
-    } catch (error) {
-      console.warn("[FlameBrowser] Could not read shared Wisp address; using static config fallback.", error);
-    }
-  }
-
-  const address = sharedAddress || configuredAddress;
+  // Use the published static endpoint immediately. A Firestore read here made
+  // every first navigation wait for Firebase even though this value is known.
+  const address = normalizeWispAddress(window.FLAME_CONFIG?.wispAddress);
   if (!address) {
-    throw new Error("No valid Wisp host:port is configured. Check public/agent-config.js and the Firebase publicConfig/wisp document.");
+    throw new Error("No valid Wisp host:port is configured in public/agent-config.js.");
   }
-
   console.info("[FlameBrowser] Using Wisp address:", address);
   return "wss://" + address + "/wisp/";
 }
 
-async function bootScramjet() {
+let bootPromise = null;
+
+function bootScramjet() {
+  if (controller) return Promise.resolve(controller);
+  if (bootPromise) return bootPromise;
+  bootPromise = bootScramjetInternal().finally(() => { bootPromise = null; });
+  return bootPromise;
+}
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function bootScramjetInternal() {
   if (!window.$scramjetController) {
     throw new Error("Scramjet runtime files are missing. Check the scram-public, controller-public, utils-public, libcurl-public, and epoxy-public asset paths.");
   }
   if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
 
   const registration = await navigator.serviceWorker.register("/sw.js", {scope:"/"});
-  await navigator.serviceWorker.ready;
+  await withTimeout(navigator.serviceWorker.ready, 8000, "Service worker startup timed out. Refresh the page and try again.");
 
   const worker = navigator.serviceWorker.controller || registration.active;
   if (!worker) {
-    await new Promise(resolve => {
+    await withTimeout(new Promise(resolve => {
       navigator.serviceWorker.addEventListener("controllerchange", resolve, {once:true});
-    });
+    }), 8000, "Service worker did not take control. Refresh the page and try again.");
   }
 
   const wispUrl = await getSharedWispUrl();
@@ -430,7 +426,7 @@ async function bootScramjet() {
     }
   });
 
-  await controller.wait();
+  await withTimeout(controller.wait(), 12000, "Scramjet startup timed out. Check the service-worker files and refresh.");
   console.info("[FlameBrowser] Scramjet controller ready", controller.config);
   setStatus("Scramjet ready");
 }
@@ -460,8 +456,11 @@ function createTab(url) {
   tabs.push(tab);
   activeTab = tabs.length - 1;
   setStatus("Loading " + new URL(url).hostname + "…", true);
-  frame.go(url);
+  const loadTimer = setTimeout(() => {
+    if (tabs.includes(tab)) setStatus("Still waiting for " + new URL(tab.url).hostname + "…", true);
+  }, 12000);
   iframe.addEventListener("load", () => {
+    clearTimeout(loadTimer);
     try {
       tab.title = iframe.contentDocument?.title || new URL(tab.url).hostname;
     } catch {
@@ -470,11 +469,14 @@ function createTab(url) {
     renderTabs();
     setStatus("Ready");
   });
-
   iframe.addEventListener("error", (event) => {
+    clearTimeout(loadTimer);
     console.error("[FlameBrowser] iframe error", event);
-    setStatus("The site reported a loading error");
+    setStatus("The site reported a loading error. Try Reload.");
   });
+
+  frame.go(url);
+
 
   renderTabs();
   activateTab(activeTab);
