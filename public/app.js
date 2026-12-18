@@ -243,17 +243,32 @@ function showPowerCodePanel(){
   modal.classList.remove("hidden");modal.querySelector("#powerAccessCode").focus();
 }
 function setupPowerScreenAccess(){
-  if(window.__powerAccessClickHandler)return;
-  window.__powerAccessClickHandler=(event)=>{
+  if(window.__powerAccessKeyHandler)return;
+  let awaitingN=false;
+  let sequenceTimer=null;
+  window.__powerAccessKeyHandler=(event)=>{
     if(!currentPowerState.poweredOff||accessWindowUntilMs>Date.now())return;
-    if(event.target?.closest?.("#powerCodeModal"))return;
-    powerClickCount++;
-    if(powerClickCount>=10){
-      powerClickCount=0;
+    if($("#powerCodeModal")&&!$("#powerCodeModal").classList.contains("hidden"))return;
+
+    const key=String(event.key||"").toLowerCase();
+    if(event.ctrlKey&&event.altKey&&key==="b"){
+      event.preventDefault();
+      awaitingN=true;
+      clearTimeout(sequenceTimer);
+      sequenceTimer=setTimeout(()=>{awaitingN=false;},2500);
+      return;
+    }
+    if(awaitingN&&key==="n"){
+      event.preventDefault();
+      clearTimeout(sequenceTimer);
+      awaitingN=false;
       showPowerCodePanel();
+    }else if(awaitingN&&key!=="control"&&key!=="alt"){
+      awaitingN=false;
+      clearTimeout(sequenceTimer);
     }
   };
-  document.addEventListener("click",window.__powerAccessClickHandler,true);
+  document.addEventListener("keydown",window.__powerAccessKeyHandler,true);
 }
 
 function bootAuth() {
