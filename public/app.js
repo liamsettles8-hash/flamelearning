@@ -55,6 +55,32 @@ function handleFirestoreError(e) {
   return e;
 }
 
+async function sendAgentTask(type, extra = {}) {
+  const statusEl = $("#agentTaskStatus");
+  const outputEl = $("#agentTaskOutput");
+  const buttons = [$("#refreshAgentBtn"), $("#syncPrefsBtn")];
+  if (!firebase()?.auth?.currentUser) {
+    statusEl.textContent = "Sign in first to send an agent task.";
+    openAuth();
+    return;
+  }
+  buttons.forEach(button => { if (button) button.disabled = true; });
+  statusEl.textContent = "Sending task to your Node agent…";
+  outputEl.textContent = "Waiting for the agent to respond…";
+  try {
+    const id = await queueAgentRequest({ type, ...extra });
+    statusEl.textContent = `Task ${id.slice(0, 8)} queued. Waiting for agent…`;
+    const result = await waitForAgentRequest(id, 60000);
+    statusEl.textContent = "Agent completed the task.";
+    outputEl.textContent = JSON.stringify(result.result ?? result, null, 2);
+  } catch (error) {
+    statusEl.textContent = error.message || "The task could not be completed.";
+    outputEl.textContent = "Check that the Node agent is running and connected to the same Firebase project.";
+  } finally {
+    buttons.forEach(button => { if (button) button.disabled = false; });
+  }
+}
+
 async function queueAgentRequest(payload) {
   const f = firebase();
   if (!f?.auth?.currentUser) throw new Error("Sign in is required for agent requests.");
@@ -165,6 +191,17 @@ function bootAuth() {
 
 bootAuth();
 
+$("#refreshAgentBtn")?.addEventListener("click", () => sendAgentTask("refresh_status"));
+$("#syncPrefsBtn")?.addEventListener("click", () => {
+  const current = prefs();
+  sendAgentTask("sync_preferences", {
+    settings: {
+      startup: current.startup === "google" ? "newtab" : "home",
+      smoothLoading: current.smoothLoading,
+      compactTabs: current.compactTabs
+    }
+  });
+});
 
 function normalize(input) {
   const value = input.trim();
