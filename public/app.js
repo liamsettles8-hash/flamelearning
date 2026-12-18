@@ -343,68 +343,47 @@ function toggleSettings(force) {
   el.classList.toggle("hidden", force === undefined ? !el.classList.contains("hidden") : !force);
 }
 
-async function getSharedWispUrl() {
-  // firebase-init.js is a module, so wait briefly for it to expose its API.
-  for (let attempt = 0; attempt < 100 && !window.FlameFirebase; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  const f = firebase();
-  if (!f?.db || !f?.firestore?.getDoc || !f?.firestore?.doc) {
-    throw new Error("Firebase is not ready. Check public/firebase-config.js and reload.");
-  }
-
-  const configRef = f.firestore.doc(f.db, "publicConfig", "wisp");
-  const snapshot = await f.firestore.getDoc(configRef);
-  const value = snapshot.exists() ? snapshot.data()?.wispUrl : "";
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error("The Wisp address has not been published yet. Start the FlameLearning agent on the host PC.");
-  }
-
-  // Accept the new host:port format and normalize older saved URL values.
-  // The agent will overwrite the Firestore value with host:port on its next start.
+function normalizeWispAddress(value) {
+  if (typeof value !== "string") return "";
   const address = value.trim()
-    .replace(/^wss?:\/\//i, "")
-    .replace(/\/wisp\/?$/i, "")
-    .replace(/\/$/, "");
-  if (!/^[a-z0-9.-]+:\d+$/i.test(address)) {
-    throw new Error("Firebase Wisp address must contain a valid host:port value.");
-  }
-  return `wss://${address}/wisp/`;
+    .replace(/^wss?:\\/\\//i, "")
+    .replace(/\\/wisp\\/?$/i, "")
+    .replace(/\\/$/, "");
+  // The configured value must be a plain host:port, never a URL or path.
+  if (!/^[a-z0-9.-]+:\\d+$/i.test(address)) return "";
+  return address;
 }
 
-async function verifyWispEndpoint(url) {
-  return await new Promise((resolve, reject) => {
-    let settled = false;
-    const socket = new WebSocket(url);
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      socket.close();
-      reject(new Error("Wisp endpoint timed out. Make sure the Wisp server is running on port 3000 and the Portwarp app is forwarding public port 18353 to it."));
-    }, 10000);
+async function getSharedWispUrl() {
+  // agent-config.js is a static fallback; Firestore remains the shared source
+  // when it is reachable and contains a valid host:port value.
+  const configuredAddress = normalizeWispAddress(window.FLAME_CONFIG?.wispAddress);
+  let sharedAddress = "";
 
-    socket.addEventListener("open", () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      socket.close();
-      resolve();
-    }, { once: true });
+  for (let attempt = 0; attempt < 50 && !window.FlameFirebase; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
 
-    socket.addEventListener("error", () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(new Error("Cannot reach the public Wisp WebSocket. Start the Wisp server and check that the Portwarp app tunnel forwards to localhost:3000 (public port 18353)."));
-    }, { once: true });
+  const f = firebase();
+  if (f?.db && f?.firestore?.getDoc && f?.firestore?.doc) {
+    try {
+      const configRef = f.firestore.doc(f.db, "publicConfig", "wisp");
+      const snapshot = await f.firestore.getDoc(configRef);
+      if (snapshot.exists()) {
+        sharedAddress = normalizeWispAddress(snapshot.data()?.wispUrl);
+      }
+    } catch (error) {
+      console.warn("[FlameBrowser] Could not read shared Wisp address; using static config fallback.", error);
+    }
+  }
 
-    socket.addEventListener("close", () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(new Error("The public Wisp WebSocket closed before connecting. Check the Portwarp tunnel and local Wisp server."));
-    }, { once: true });
-  });
+  const address = sharedAddress || configuredAddress;
+  if (!address) {
+    throw new Error("No valid Wisp host:port is configured. Check public/agent-config.js and the Firebase publicConfig/wisp document.");
+  }
+
+  console.info("[FlameBrowser] Using Wisp address:", address);
+  return `wss://${address}/wisp/`;
 }
 
 async function bootScramjet() {
@@ -424,7 +403,6 @@ async function bootScramjet() {
   }
 
   const wispUrl = await getSharedWispUrl();
-  await verifyWispEndpoint(wispUrl);
   const selected = prefs().proxy;
   const modulePath = selected === "epoxy" ? "/epoxy-public/index.mjs" : "/libcurl-public/index.mjs";
   const { default: Transport } = await import(modulePath);
