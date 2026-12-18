@@ -547,7 +547,6 @@ $("#reloadBtn").addEventListener("click", () => {
 $("#newTabBtn").addEventListener("click", () => openBrowser("https://www.google.com/"));
 
 
-$("#settingsBtn").addEventListener("click", () => toggleSettings());
 $("#closeSettings").addEventListener("click", () => toggleSettings(false));
 $("#proxySelect").addEventListener("change", e => {
   saveSetting("proxy", e.target.value);
