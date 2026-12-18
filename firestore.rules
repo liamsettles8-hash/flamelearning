@@ -18,6 +18,13 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Public visitors need the shared Wisp address to start the browser.
+    // Only the trusted Firebase Admin SDK agent can publish or change it.
+    match /publicConfig/{configId} {
+      allow get: if configId == "wisp";
+      allow list, create, update, delete: if false;
+    }
+
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
