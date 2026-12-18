@@ -623,7 +623,8 @@ renderQuick();
 setupPowerScreenAccess();
 showHome();
 
-$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());\n$("#guestBtn")?.addEventListener("click", continueAsGuest);
+$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());
+$("#guestBtn")?.addEventListener("click", continueAsGuest);
 $("#authClose")?.addEventListener("click", closeAuth);
 $("#authForm")?.addEventListener("submit", submitAuth);
 $("#switchAuth")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
