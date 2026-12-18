@@ -359,8 +359,50 @@ async function bootScramjet() {
     });
   }
 
-  const wispUrl = window.FLAME_CONFIG?.wispUrl || "";
-  if (!wispUrl) throw new Error("No public Wisp server is configured. Set wispUrl in agent-config.js.");
+async function getSharedWispUrl() {
+  // firebase-init.js is a module, so wait briefly for it to expose its API.
+  for (let attempt = 0; attempt < 100 && !window.FlameFirebase; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  const f = firebase();
+  if (!f?.db || !f?.firestore?.getDoc || !f?.firestore?.doc) {
+    throw new Error("Firebase is not ready. Check public/firebase-config.js and reload.");
+  }
+
+  const configRef = f.firestore.doc(f.db, "publicConfig", "wisp");
+  const snapshot = await f.firestore.getDoc(configRef);
+  const value = snapshot.exists() ? snapshot.data()?.wispUrl : "";
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("The Wisp address has not been published yet. Start the FlameLearning agent on the host PC.");
+  }
+
+  let parsed;
+  try { parsed = new URL(value); } catch {
+    throw new Error("Firebase contains an invalid Wisp address.");
+  }
+  if (parsed.protocol !== "wss:" || !parsed.pathname.endsWith("/wisp/")) {
+    throw new Error("Firebase Wisp address must be a secure WSS URL ending in /wisp/.");
+  }
+  return parsed.href;
+}
+
+async function bootScramjet() {
+  if (!window.$scramjetController) {
+    throw new Error("Scramjet runtime files are missing. Check the scram-public, controller-public, utils-public, libcurl-public, and epoxy-public asset paths.");
+  }
+  if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
+
+  const registration = await navigator.serviceWorker.register("/sw.js", {scope:"/"});
+  await navigator.serviceWorker.ready;
+
+  const worker = navigator.serviceWorker.controller || registration.active;
+  if (!worker) {
+    await new Promise(resolve => {
+      navigator.serviceWorker.addEventListener("controllerchange", resolve, {once:true});
+    });
+  }
+
+  const wispUrl = await getSharedWispUrl();
   const selected = prefs().proxy;
   const modulePath = selected === "epoxy" ? "/epoxy-public/index.mjs" : "/libcurl-public/index.mjs";
   const { default: Transport } = await import(modulePath);
