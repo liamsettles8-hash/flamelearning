@@ -362,7 +362,7 @@ async function getSharedWispUrl() {
 
   // Firebase stores only host:port. Build the Wisp WebSocket URL here.
   const address = value.trim();
-  if (!/^[a-z0-9.-]+:\\d+$/i.test(address)) {
+  if (!/^[a-z0-9.-]+:\d+$/i.test(address)) {
     throw new Error("Firebase Wisp address must be host:port only.");
   }
   return `wss://${address}/wisp/`;
