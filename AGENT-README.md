@@ -8,7 +8,7 @@ This Node.js worker publishes the shared Wisp endpoint to Firestore and watches 
 2. In Firebase Console, open Project settings → Service accounts and generate a Firebase Admin SDK service-account key.
 3. Save the downloaded JSON beside `agent.js` as `serviceAccount.json`.
 4. Copy `.env.example` to `.env`.
-5. Confirm `WISP_PUBLIC_URL` is the public secure WebSocket URL for the running Wisp tunnel. The current configured value is `wss://lac7osha.free.tryportwarp.cc:18353/wisp/`.
+5. Confirm `WISP_PUBLIC_ADDRESS` is the public tunnel address in host:port format (no protocol or path) for the running Wisp tunnel. The current configured value is `lac7osha.free.tryportwarp.cc:18353`.
 6. Run:
 
 ```bash
@@ -16,7 +16,7 @@ npm install
 npm start
 ```
 
-When the agent starts, it writes `publicConfig/wisp` in Firestore. The website reads that document, so all visitors use the same Wisp endpoint. The agent does not publish `localhost:3000`; that address is only local to the host PC.
+When the agent starts, it writes `publicConfig/wisp` in Firestore. The website reads that host:port value and constructs the secure Wisp WebSocket URL (`wss://host:port/wisp/`) at runtime, so all visitors use the same endpoint. The agent does not publish `localhost:3000`; that address is only local to the host PC.
 
 ## Firestore rules
 
