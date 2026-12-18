@@ -1,5 +1,5 @@
-// GitHub Pages cannot host Wisp itself. This must point to a publicly reachable
-// secure WebSocket endpoint for your running Wisp server (separate from agent.js).
+// Store the public Wisp address as host:port only.
+// app.js adds wss:// and /wisp/ when it creates the transport.
 window.FLAME_CONFIG = {
-  wispUrl: "lac7osha.free.tryportwarp.cc:18353"
+  wispAddress: "lac7osha.free.tryportwarp.cc:18353"
 };
