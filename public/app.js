@@ -343,22 +343,6 @@ function toggleSettings(force) {
   el.classList.toggle("hidden", force === undefined ? !el.classList.contains("hidden") : !force);
 }
 
-async function bootScramjet() {
-  if (!window.$scramjetController) {
-    throw new Error("Scramjet runtime files are missing. Check the scram-public, controller-public, utils-public, libcurl-public, and epoxy-public asset paths.");
-  }
-  if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
-
-  const registration = await navigator.serviceWorker.register("/sw.js", {scope:"/"});
-  await navigator.serviceWorker.ready;
-
-  const worker = navigator.serviceWorker.controller || registration.active;
-  if (!worker) {
-    await new Promise(resolve => {
-      navigator.serviceWorker.addEventListener("controllerchange", resolve, {once:true});
-    });
-  }
-
 async function getSharedWispUrl() {
   // firebase-init.js is a module, so wait briefly for it to expose its API.
   for (let attempt = 0; attempt < 100 && !window.FlameFirebase; attempt++) {
