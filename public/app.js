@@ -346,11 +346,11 @@ function toggleSettings(force) {
 function normalizeWispAddress(value) {
   if (typeof value !== "string") return "";
   const address = value.trim()
-    .replace(/^wss?:\\/\\//i, "")
-    .replace(/\\/wisp\\/?$/i, "")
-    .replace(/\\/$/, "");
+    .replace(/^wss?:\/\//i, "")
+    .replace(/\/wisp\/?$/i, "")
+    .replace(/\/$/, "");
   // The configured value must be a plain host:port, never a URL or path.
-  if (!/^[a-z0-9.-]+:\\d+$/i.test(address)) return "";
+  if (!/^[a-z0-9.-]+:\d+$/i.test(address)) return "";
   return address;
 }
 
@@ -383,7 +383,7 @@ async function getSharedWispUrl() {
   }
 
   console.info("[FlameBrowser] Using Wisp address:", address);
-  return `wss://${address}/wisp/`;
+  return "wss://" + address + "/wisp/";
 }
 
 async function bootScramjet() {
