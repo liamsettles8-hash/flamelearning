@@ -23,6 +23,7 @@ let activeTab = -1;
 
 // ---------- FlameLearning Firebase account + Firestore queue ----------
 let currentUser = null;
+let guestMode = false;
 let syncTimer = null;
 let authMode = "login";
 let firebaseReady = false;
@@ -135,7 +136,7 @@ async function saveCloud() {
     }, { merge: true });
   } catch (e) { handleFirestoreError(e); console.warn("[FlameLearning] sync failed", e); }
 }
-function scheduleSync() { if (!currentUser) return; clearTimeout(syncTimer); syncTimer = setTimeout(saveCloud, 500); }
+function scheduleSync() { if (!currentUser || guestMode) return; clearTimeout(syncTimer); syncTimer = setTimeout(saveCloud, 500); }
 async function restoreCloudData() {
   const f = firebase();
   if (!f?.auth?.currentUser) return;
@@ -155,7 +156,7 @@ async function restoreCloudData() {
 function setUserUI() {
   const btn = $("#accountBtn");
   if (!btn) return;
-  btn.textContent = currentUser ? `👤 ${currentUser.displayName || currentUser.email}` : "Sign in";
+  btn.textContent = currentUser ? `👤 ${currentUser.displayName || currentUser.email}` : guestMode ? "👤 Guest" : "Sign in";
 }
 function openAuth() { $("#authModal").classList.remove("hidden"); $("#authError").textContent = ""; $("#authNameWrap").classList.toggle("hidden", authMode === "login"); $("#authTitle").textContent = authMode === "login" ? "Sign in to FlameLearning" : "Create your FlameLearning account"; }
 function closeAuth() { $("#authModal").classList.add("hidden"); }
@@ -233,7 +234,7 @@ function bootAuth() {
   firebaseReady = true;
   watchSiteControl();
   firebase().onAuth(async user => {
-    currentUser=user||null; isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL;
+    currentUser=user||null; if(user) guestMode=false; isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL;
     window.__flameCloudTabsRestored=false; setUserUI(); updateAdminVisibility();
     if(user){if(await checkBan(user))return;watchMyBan(user);await startPresence();if(isAdmin)watchOnlineUsers();closeAuth();await restoreCloudData();setStatus(`Signed in as ${user.displayName||user.email}`);}
     else{if(presenceTicker)clearInterval(presenceTicker);if(presenceUnsub)presenceUnsub();if(banWatchUnsub)banWatchUnsub();presenceUnsub=null;banWatchUnsub=null;}
@@ -622,7 +623,7 @@ renderQuick();
 setupPowerScreenAccess();
 showHome();
 
-$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());
+$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());\n$("#guestBtn")?.addEventListener("click", continueAsGuest);
 $("#authClose")?.addEventListener("click", closeAuth);
 $("#authForm")?.addEventListener("submit", submitAuth);
 $("#switchAuth")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
