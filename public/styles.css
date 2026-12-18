@@ -117,3 +117,6 @@ body.compact .quick-card{padding:12px}body.compact .quick-icon{width:32px;height
 .power-aura{display:grid;place-items:center;width:70vmin;height:70vmin;pointer-events:none}
 .power-dot{width:18px;height:18px;max-width:80vmin;max-height:80vmin;border-radius:50%;background:#000;border:1px solid #d8e8ff;box-shadow:0 0 8px 3px #2468ff,0 0 25px 9px rgba(32,104,255,.75),0 0 80px 25px rgba(20,65,180,.35);transition:width 1s linear,height 1s linear}
 .power-screen p{position:absolute;bottom:7vh;margin:0;color:#a9bde8;font-size:14px;letter-spacing:.08em;text-align:center;text-shadow:0 0 14px #276cff}
+
+/* Keep the temporary-access dialog above the power-off overlay. */
+#powerCodeModal{position:fixed;z-index:300!important;inset:0}
