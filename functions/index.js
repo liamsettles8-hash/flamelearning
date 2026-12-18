@@ -9,7 +9,11 @@ const db = getFirestore();
 const POWER_ACCESS_CODE = defineSecret("POWER_ACCESS_CODE");
 
 exports.verifyPowerAccessCode = onCall(
-  { secrets: [POWER_ACCESS_CODE], maxInstances: 5 },
+  {
+    secrets: [POWER_ACCESS_CODE],
+    maxInstances: 5,
+    cors: ["https://www.windcharge.org", "https://windcharge.org"]
+  },
   async (request) => {
     const supplied = String(request.data?.code || "");
     const expected = POWER_ACCESS_CODE.value();
