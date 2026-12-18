@@ -372,6 +372,41 @@ async function getSharedWispUrl() {
   return `wss://${address}/wisp/`;
 }
 
+async function verifyWispEndpoint(url) {
+  return await new Promise((resolve, reject) => {
+    let settled = false;
+    const socket = new WebSocket(url);
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      socket.close();
+      reject(new Error("Wisp endpoint timed out. Make sure the Wisp server is running on port 3000 and the Portwarp app is forwarding public port 18353 to it."));
+    }, 10000);
+
+    socket.addEventListener("open", () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.close();
+      resolve();
+    }, { once: true });
+
+    socket.addEventListener("error", () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error("Cannot reach the public Wisp WebSocket. Start the Wisp server and check that the Portwarp app tunnel forwards to localhost:3000 (public port 18353)."));
+    }, { once: true });
+
+    socket.addEventListener("close", () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error("The public Wisp WebSocket closed before connecting. Check the Portwarp tunnel and local Wisp server."));
+    }, { once: true });
+  });
+}
+
 async function bootScramjet() {
   if (!window.$scramjetController) {
     throw new Error("Scramjet runtime files are missing. Check the scram-public, controller-public, utils-public, libcurl-public, and epoxy-public asset paths.");
@@ -389,6 +424,7 @@ async function bootScramjet() {
   }
 
   const wispUrl = await getSharedWispUrl();
+  await verifyWispEndpoint(wispUrl);
   const selected = prefs().proxy;
   const modulePath = selected === "epoxy" ? "/epoxy-public/index.mjs" : "/libcurl-public/index.mjs";
   const { default: Transport } = await import(modulePath);
