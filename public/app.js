@@ -360,10 +360,14 @@ async function getSharedWispUrl() {
     throw new Error("The Wisp address has not been published yet. Start the FlameLearning agent on the host PC.");
   }
 
-  // Firebase stores only host:port. Build the Wisp WebSocket URL here.
-  const address = value.trim();
+  // Accept the new host:port format and normalize older saved URL values.
+  // The agent will overwrite the Firestore value with host:port on its next start.
+  const address = value.trim()
+    .replace(/^wss?:\/\//i, "")
+    .replace(/\/wisp\/?$/i, "")
+    .replace(/\/$/, "");
   if (!/^[a-z0-9.-]+:\d+$/i.test(address)) {
-    throw new Error("Firebase Wisp address must be host:port only.");
+    throw new Error("Firebase Wisp address must contain a valid host:port value.");
   }
   return `wss://${address}/wisp/`;
 }
