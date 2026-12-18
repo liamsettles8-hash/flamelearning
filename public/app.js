@@ -277,7 +277,7 @@ async function bootScramjet() {
   }
   if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
 
-  const registration = await navigator.serviceWorker.register("/flamelearning/sw.js", {scope:"/flamelearning/"});
+  const registration = await navigator.serviceWorker.register("/flamelearning/public/sw.js", {scope:"/flamelearning/public/"});
   await navigator.serviceWorker.ready;
 
   const worker = navigator.serviceWorker.controller || registration.active;
