@@ -108,3 +108,11 @@
 - Real MFA enforcement and recovery codes are not enabled by this code change. Firebase's built-in MFA requires upgrading the project to Firebase Authentication with Identity Platform and enabling a supported factor. Do not treat an email-verification flag or a client-side backup-code screen as MFA.
 - Secure one-time backup-code issuance, hashed storage, single-use consumption, and recovery enforcement still require a trusted backend or a supported Identity Platform flow. The current static client and Spark setup cannot safely enforce that by itself.
 - Third-party website passwords, cookies, OAuth access tokens, refresh tokens, and login sessions remain excluded from Astral cloud sync.
+
+
+## December 19, 2026 — Admin email verification requirement removed
+
+- Removed the `emailVerified` requirement from the Astral admin-panel visibility check; the configured admin email can open the panel without email verification.
+- Removed the email-verification claim requirement from Firestore administrator authorization so admin actions remain consistent with the panel check.
+- Administrator access is still restricted to the exact configured email address `axl122yt@gmail.com`.
+- Security note: this is less protective than requiring a verified email. Keep the admin account password and sign-in provider secure; do not share sign-in codes or credentials.
