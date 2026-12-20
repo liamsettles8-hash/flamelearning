@@ -713,3 +713,16 @@ for (const key of ["proxy","startup","smoothLoading","compactTabs"]) {
 }
 
 window.addEventListener("beforeunload", () => { if (currentUser && !guestMode) saveCloud(); });
+
+
+document.querySelectorAll("[data-astral-action]").forEach(button=>button.addEventListener("click",()=>{
+  const action=button.dataset.astralAction;
+  if(action==="home"){showHome();return;}
+  if(action==="browser"){showBrowser();if(!tabs.length)createTab("https://www.google.com/");return;}
+  if(action==="explore"){showHome();$("#quickGrid")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(action==="shortcuts"){showHome();$("#customGrid")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(action==="newtab"){showBrowser();createTab("https://www.google.com/");return;}
+  if(action==="settings"){showBrowser();$("#settings")?.classList.remove("hidden");return;}
+  if(action==="account"){openAuth();return;}
+  if(action==="admin"){if(isAdmin)openAdminPanel();else openAuth();return;}
+}));
