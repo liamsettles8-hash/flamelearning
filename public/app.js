@@ -127,6 +127,24 @@ async function api(path, options = {}) {
 
 function localBookmarks() { try { return JSON.parse(localStorage.getItem("bookmarks") || "[]"); } catch { return []; } }
 function saveLocalBookmarks(v) { localStorage.setItem("bookmarks", JSON.stringify(v)); }
+function clearLocalProfileForAccountSwitch() {
+  for (const tab of tabs) {
+    try { tab.iframe?.remove(); } catch {}
+  }
+  tabs = [];
+  activeTab = -1;
+  if (tabsEl) tabsEl.innerHTML = "";
+  if (address) address.value = "";
+  localStorage.removeItem("bookmarks");
+  localStorage.removeItem("customShortcuts");
+  for (const key of ["proxy", "startup", "smoothLoading", "compactTabs"]) {
+    localStorage.removeItem(key);
+  }
+  window.__astralPendingCloudTabs = [];
+  window.__flameCloudTabsRestored = false;
+  renderCustomShortcuts();
+  loadSettingsUI();
+}
 function collectTabs() { return tabs.map(t => ({url:t.url, title:t.title || "New tab"})).slice(0, 100); }
 async function saveCloud() {
   const f = firebase();
@@ -383,8 +401,19 @@ function bootAuth() {
   watchSiteControl();
   firebase().onAuth(async user => {
     if (profileSyncUnsub) { profileSyncUnsub(); profileSyncUnsub = null; }
+    if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
     clearTimeout(syncTimer);
-    currentUser=user||null; if(user) guestMode=false; isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL;
+    if (user) {
+      let previousProfileUid = "";
+      try { previousProfileUid = localStorage.getItem("astral_profile_uid") || ""; } catch {}
+      if (previousProfileUid && previousProfileUid !== user.uid) {
+        clearLocalProfileForAccountSwitch();
+      }
+      try { localStorage.setItem("astral_profile_uid", user.uid); } catch {}
+    }
+    currentUser=user||null;
+    if(user) guestMode=false;
+    isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
     window.__flameCloudTabsRestored=false; setUserUI(); updateAdminVisibility();
     if(user){
       if(await checkBan(user))return;
@@ -423,10 +452,12 @@ $("#syncPrefsBtn")?.addEventListener("click", () => {
 });
 
 function normalize(input) {
-  const value = input.trim();
+  const value = String(input || "").trim();
   if (!value) return "https://www.google.com/";
   try {
-    return new URL(value).href;
+    const parsed = new URL(value);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+    return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
   } catch {}
   if (/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(value)) return `https://${value}`;
   return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
@@ -672,6 +703,7 @@ function createTab(url) {
           tabs[idx].url = nextUrl;
           if (idx === activeTab) address.value = nextUrl;
           renderTabs();
+          scheduleSync();
         }
       })
     ]
@@ -692,6 +724,7 @@ function createTab(url) {
       tab.title = new URL(tab.url).hostname;
     }
     renderTabs();
+    scheduleSync();
     setStatus("Ready");
   });
   iframe.addEventListener("error", (event) => {
@@ -800,6 +833,7 @@ $("#compactTabs").addEventListener("change", e => saveSetting("compactTabs", e.t
 $("#clearPrefs").addEventListener("click", () => {
   Object.keys(defaultPrefs).forEach(k => localStorage.removeItem(k));
   loadSettingsUI();
+  scheduleSync();
   setStatus("Settings reset");
 });
 
@@ -822,7 +856,24 @@ $("#adminChatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preve
 
 renderQuick();
 renderCustomShortcuts();
-showHome();
+$("#shortcutForm")?.addEventListener("submit", event => {
+  event.preventDefault();
+  const name = String($("#shortcutName")?.value || "").trim().slice(0, 28);
+  const rawUrl = String($("#shortcutUrl")?.value || "").trim();
+  if (!name || !rawUrl) return;
+  const items = readCustomShortcuts();
+  if (items.length >= 24) {
+    setStatus("You can save up to 24 custom shortcuts.");
+    return;
+  }
+  items.push({ name, url: normalize(rawUrl) });
+  localStorage.setItem("customShortcuts", JSON.stringify(items));
+  renderCustomShortcuts();
+  event.currentTarget.reset();
+  scheduleSync();
+});
+if (prefs().startup === "google") openBrowser("https://www.google.com/");
+else showHome();
 setUserUI();
 
 // Lightweight starfield: one canvas, one animation loop, no external assets.
