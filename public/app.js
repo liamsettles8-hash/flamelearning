@@ -206,64 +206,29 @@ async function setupGoogle() {
 
 
 const ADMIN_EMAIL="axl122yt@gmail.com";
-let POWER_WINDOW_MS=Number(localStorage.getItem('astral_power_duration')||172800000);
-const TEMP_ACCESS_CODE="97809780";
-const TEMP_ACCESS_STORAGE_KEY="astral_temp_access_until";
-let accessWindowUntilMs=Number(localStorage.getItem(TEMP_ACCESS_STORAGE_KEY)||0);
-if(accessWindowUntilMs<=Date.now()){accessWindowUntilMs=0;localStorage.removeItem(TEMP_ACCESS_STORAGE_KEY);}
-let powerCodeModal=null;
-let isAdmin=false,siteControlUnsub=null,presenceUnsub=null,banWatchUnsub=null,powerTicker=null,presenceTicker=null;
+let POWER_WINDOW_MS=Number(localStorage.getItem("astral_power_duration")||172800000);
+let accessWindowUntilMs=0;
+let isAdmin=false,siteControlUnsub=null,presenceUnsub=null,banWatchUnsub=null,powerTicker=null,presenceTicker=null,accessWindowUnsub=null,globalChatUnsub=null,announcementUnsub=null,releaseFinalizeTimer=null,blackHoleFrame=null;
 
 let currentPowerState={poweredOff:false};
 let powerGateWasBlocked=false;
 function updateAdminVisibility(){document.querySelectorAll("#adminBtn").forEach(b=>b.classList.toggle("hidden",!isAdmin));if(!isAdmin)$("#adminPanel")?.classList.add("hidden");applyPowerGate();}
-function applyPowerGate(){const temporaryAccess=accessWindowUntilMs>Date.now();const blocked=!!currentPowerState.poweredOff&&!temporaryAccess;const screen=$("#powerScreen");if(screen){if(screen.parentElement!==document.body)document.body.appendChild(screen);screen.classList.toggle("hidden",!blocked);screen.style.setProperty("position","fixed","important");screen.style.setProperty("inset","0","important");screen.style.setProperty("z-index","2147483647","important");screen.style.setProperty("width","100vw","important");screen.style.setProperty("height","100vh","important");screen.style.setProperty("background","#000","important");screen.style.setProperty("display",blocked?"flex":"none","important");screen.style.setProperty("visibility",blocked?"visible":"hidden","important");const video=$("#blackHoleVideo");if(video){video.style.setProperty("position","absolute","important");video.style.setProperty("inset","0","important");video.style.setProperty("width","100%","important");video.style.setProperty("height","100%","important");video.style.setProperty("display","block","important");video.style.setProperty("visibility","visible","important");video.style.setProperty("opacity","1","important");video.style.setProperty("object-fit","cover","important");video.style.setProperty("z-index","1","important");}}if(blocked){$("#home")?.classList.add("hidden");$("#browser")?.classList.add("hidden");}else if(powerGateWasBlocked){showHome();}powerGateWasBlocked=blocked;if(blocked)startPowerTicker();else stopPowerTicker();}
-function showPowerCodePanel(){
-  if(!powerCodeModal){
-    powerCodeModal=document.createElement("div");
-    powerCodeModal.id="powerCodeModal";
-    powerCodeModal.className="modal";
-    powerCodeModal.innerHTML='<div class="auth-card"><button type="button" class="auth-close" id="powerCodeClose">×</button><h2>Temporary access</h2><p>Enter the access code to open this browser for one hour.</p><form id="powerCodeForm"><label>Access code<input id="powerAccessCode" type="password" inputmode="numeric" autocomplete="off" required maxlength="64"></label><button class="auth-submit" id="powerCodeSubmit" type="submit">Unlock for one hour</button></form><div id="powerCodeError" class="auth-error" role="alert"></div></div>';
-    document.body.appendChild(powerCodeModal);
-    powerCodeModal.querySelector("#powerCodeClose").addEventListener("click",()=>powerCodeModal.classList.add("hidden"));
-    powerCodeModal.querySelector("#powerCodeForm").addEventListener("submit",event=>{
-      event.preventDefault();
-      const input=powerCodeModal.querySelector("#powerAccessCode");
-      const error=powerCodeModal.querySelector("#powerCodeError");
-      const button=powerCodeModal.querySelector("#powerCodeSubmit");
-      if(input.value!==TEMP_ACCESS_CODE){error.textContent="Incorrect access code.";input.select();return;}
-      accessWindowUntilMs=Date.now()+60*60*1000;
-      localStorage.setItem(TEMP_ACCESS_STORAGE_KEY,String(accessWindowUntilMs));
-      error.textContent="Access granted for one hour.";
-      button.disabled=true;
-      setTimeout(()=>{powerCodeModal?.classList.add("hidden");input.value="";button.disabled=false;applyPowerGate();},450);
-    });
-  }
-  powerCodeModal.classList.remove("hidden");
-  powerCodeModal.querySelector("#powerAccessCode").focus();
-}
-function setupPowerScreenAccess(){
-  if(window.__powerAccessKeyHandler)return;
-  let awaitingN=false,sequenceTimer=null;
-  window.__powerAccessKeyHandler=event=>{
-    if(!currentPowerState.poweredOff||accessWindowUntilMs>Date.now())return;
-    if(powerCodeModal&&!powerCodeModal.classList.contains("hidden"))return;
-    const key=String(event.key||"").toLowerCase();
-    if(event.ctrlKey&&event.altKey&&key==="b"){
-      event.preventDefault();awaitingN=true;clearTimeout(sequenceTimer);
-      sequenceTimer=setTimeout(()=>{awaitingN=false;},2500);return;
-    }
-    if(awaitingN&&key==="n"){
-      event.preventDefault();clearTimeout(sequenceTimer);awaitingN=false;showPowerCodePanel();
-    }else if(awaitingN&&key!=="control"&&key!=="alt"){
-      awaitingN=false;clearTimeout(sequenceTimer);
-    }
-  };
-  document.addEventListener("keydown",window.__powerAccessKeyHandler,true);
-}
-function startBlackHoleAnimation(){const video=$("#blackHoleVideo");if(!video)return;video.muted=true;video.defaultMuted=true;video.loop=true;video.autoplay=true;video.playsInline=true;video.controls=false;video.disablePictureInPicture=true;video.preload="auto";video.setAttribute("muted","");video.setAttribute("autoplay","");video.setAttribute("loop","");video.setAttribute("playsinline","");video.removeAttribute("controls");video.style.setProperty("pointer-events","none","important");if(!video.dataset.astralPlaybackLock){video.dataset.astralPlaybackLock="true";const resume=()=>{if(currentPowerState.poweredOff&&accessWindowUntilMs<=Date.now()&&video.paused){const p=video.play();if(p&&typeof p.catch==="function")p.catch(error=>console.warn("[Astral] black-hole autoplay retry blocked:",error));}};video.addEventListener("pause",()=>{if(currentPowerState.poweredOff&&accessWindowUntilMs<=Date.now())setTimeout(resume,0);});video.addEventListener("ended",()=>{if(currentPowerState.poweredOff&&accessWindowUntilMs<=Date.now()){video.currentTime=0;resume();}});document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume();});}if(video.readyState===0)video.load();const playPromise=video.play();if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(error=>console.warn("[Astral] black-hole video playback failed (browser autoplay policy may require interaction):",error));}
-function stopBlackHoleAnimation(){const video=$("#blackHoleVideo");if(video){video.pause();try{video.currentTime=0;}catch{}}}
-function startPowerTicker(){if(powerTicker)return;startBlackHoleAnimation();const tick=()=>{const start=Number(currentPowerState.startedAtMs||Date.now()),end=Number(currentPowerState.releaseAtMs||start+POWER_WINDOW_MS),left=Math.max(0,end-Date.now());const days=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);const t=$("#powerTimer");t.textContent=left?"Processing power • "+days+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
+function applyPowerGate(){const temporaryAccess=accessWindowUntilMs>Date.now();const releaseRunning=!!currentPowerState.releaseRequested;const blocked=!!currentPowerState.poweredOff&&(!temporaryAccess||releaseRunning);const screen=$("#powerScreen");if(screen){if(screen.parentElement!==document.body)document.body.appendChild(screen);screen.classList.toggle("hidden",!blocked);screen.style.setProperty("position","fixed","important");screen.style.setProperty("inset","0","important");screen.style.setProperty("z-index","2147483647","important");screen.style.setProperty("width","100vw","important");screen.style.setProperty("height","100vh","important");screen.style.setProperty("background","#000","important");screen.style.setProperty("display",blocked?"flex":"none","important");screen.style.setProperty("visibility",blocked?"visible":"hidden","important");const video=$("#blackHoleVideo");if(video){video.style.setProperty("position","absolute","important");video.style.setProperty("inset","0","important");video.style.setProperty("width","100%","important");video.style.setProperty("height","100%","important");video.style.setProperty("display","block","important");video.style.setProperty("visibility","visible","important");video.style.setProperty("opacity","1","important");video.style.setProperty("object-fit","cover","important");video.style.setProperty("z-index","1","important");}$("#powerAdminOpen")?.classList.toggle("hidden",!isAdmin);const panel=$("#adminPanel");if(panel)panel.style.zIndex=isAdmin?"2147483648":"120";}if(blocked){$("#home")?.classList.add("hidden");$("#browser")?.classList.add("hidden");}else if(powerGateWasBlocked){showHome();}powerGateWasBlocked=blocked;if(blocked)startPowerTicker();else stopPowerTicker();if(currentPowerState.releaseRequested)scheduleReleaseCompletion();}
+function watchAccessWindow(){const f=firebase();if(!f?.db||!f?.firestore)return;const ref=f.firestore.doc(f.db,"siteControl","accessWindow");if(accessWindowUnsub)accessWindowUnsub();accessWindowUnsub=f.firestore.onSnapshot(ref,snap=>{accessWindowUntilMs=Number(snap.exists()?snap.data().activeUntilMs||0:0);applyPowerGate();updateAccessAdminUI();},e=>{console.error("[Astral] access-window listener failed:",e);accessWindowUntilMs=0;applyPowerGate();});if(!window.__astralAccessExpiryTicker)window.__astralAccessExpiryTicker=setInterval(()=>{if(accessWindowUntilMs&&Date.now()>=accessWindowUntilMs){accessWindowUntilMs=0;applyPowerGate();updateAccessAdminUI();}},1000);}
+async function grantTemporaryAccess(){if(!isAdmin)return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","accessWindow"),{activeUntilMs:Date.now()+3600000,grantedBy:u.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Could not grant access: "+(e?.message||e));}}
+async function revokeTemporaryAccess(){if(!isAdmin)return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","accessWindow"),{activeUntilMs:0,revokedBy:u.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Could not revoke access: "+(e?.message||e));}}
+function updateAccessAdminUI(){const el=$("#accessAdminStatus");if(!el)return;const left=Math.max(0,accessWindowUntilMs-Date.now());el.textContent=left?"Temporary access active • "+Math.ceil(left/60000)+" min remaining":"No temporary access active.";$("#revokeAccessBtn")?.toggleAttribute("disabled",!left);}
+function updateAnnouncementBanner(data){const el=$("#announcementBanner");if(!el)return;const msg=String(data?.active?data.text||"":"").trim();el.classList.toggle("hidden",!msg);el.innerHTML=msg?'<strong>ASTRAL ANNOUNCEMENT</strong><span>'+escapeHtml(msg).replace(/\\n/g,"<br>")+'</span>':"";}
+function watchAnnouncement(){const f=firebase();if(!f?.db||!f?.firestore)return;const ref=f.firestore.doc(f.db,"siteContent","announcement");if(announcementUnsub)announcementUnsub();announcementUnsub=f.firestore.onSnapshot(ref,s=>updateAnnouncementBanner(s.exists()?s.data():null),e=>console.warn("[Astral] announcement listener failed:",e));}
+async function publishAnnouncement(){if(!isAdmin)return;const v=String($("#announcementInput")?.value||"").trim(),f=firebase(),u=f?.auth?.currentUser;if(!v||v.length>500||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteContent","announcement"),{active:true,text:v,updatedBy:u.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Announcement failed: "+(e?.message||e));}}
+async function clearAnnouncement(){if(!isAdmin)return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteContent","announcement"),{active:false,text:"",updatedBy:u.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});if($("#announcementInput"))$("#announcementInput").value="";}catch(e){alert("Could not clear announcement: "+(e?.message||e));}}
+function renderChatFeed(id,messages){const el=$("#"+id);if(!el)return;el.innerHTML=messages.length?messages.map(m=>'<article class="chat-message"><b>'+escapeHtml(m.displayName||"Astral user")+'</b><p>'+escapeHtml(m.text||"")+'</p></article>').join(""):'<p class="chat-empty">No messages yet. Start the conversation.</p>';el.scrollTop=el.scrollHeight;}
+function watchGlobalChat(){const f=firebase();if(!f?.db||!f?.firestore)return;const q=f.firestore.query(f.firestore.collection(f.db,"globalChat"),f.firestore.orderBy("createdAt","desc"),f.firestore.limit(40));if(globalChatUnsub)globalChatUnsub();globalChatUnsub=f.firestore.onSnapshot(q,s=>{const msgs=s.docs.map(d=>d.data()).reverse();renderChatFeed("globalChatFeed",msgs);renderChatFeed("adminChatFeed",msgs);},e=>console.warn("[Astral] global chat listener failed:",e));}
+async function sendGlobalChat(id){const input=$("#"+id),v=String(input?.value||"").trim(),f=firebase(),u=f?.auth?.currentUser;if(!v||v.length>500)return;if(!u){alert("Sign in to send a global chat message.");return;}try{await f.firestore.setDoc(f.firestore.doc(f.db,"globalChat",crypto.randomUUID()),{uid:u.uid,displayName:String(u.displayName||u.email?.split("@")[0]||"Astral user").slice(0,40),text:v,createdAt:f.firestore.serverTimestamp()});input.value="";}catch(e){alert("Message could not be sent: "+(e?.message||e));}}
+function drawBlackHole(){const c=$("#blackHoleCanvas");if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const x=c.getContext("2d");if(!x)return;x.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,cx=w/2,cy=h/2,st=Number(currentPowerState.startedAtMs||Date.now()),en=Number(currentPowerState.releaseAtMs||st+POWER_WINDOW_MS),dur=Math.max(1,Number(currentPowerState.powerDurationMs||en-st)),left=Math.max(0,en-Date.now());let scale=.58+1.55*Math.pow(Math.max(0,Math.min(1,1-left/dur)),5);if(currentPowerState.releaseRequested){const p=Math.max(0,Math.min(1,(Date.now()-Number(currentPowerState.releaseStartedAtMs||Date.now()))/Number(currentPowerState.releaseDurationMs||10000)));scale=p<.16?scale*(1-p/.16):2.8*((p-.16)/.84);}const rad=Math.max(2,Math.min(w,h)*.105*scale),rot=Date.now()/6500;x.clearRect(0,0,w,h);x.save();x.translate(cx,cy);const glow=x.createRadialGradient(0,0,rad*.6,0,0,rad*3);glow.addColorStop(0,"rgba(0,0,0,0)");glow.addColorStop(.55,"rgba(32,105,190,.13)");glow.addColorStop(.8,"rgba(54,170,255,.22)");glow.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=glow;x.beginPath();x.arc(0,0,rad*3,0,Math.PI*2);x.fill();x.save();x.rotate(rot);x.scale(1,.31);const disk=x.createLinearGradient(-rad*2,0,rad*2,0);disk.addColorStop(0,"rgba(0,0,0,0)");disk.addColorStop(.3,"rgba(67,157,255,.16)");disk.addColorStop(.44,"rgba(255,174,100,.95)");disk.addColorStop(.5,"rgba(255,246,224,1)");disk.addColorStop(.56,"rgba(255,112,63,.9)");disk.addColorStop(.78,"rgba(66,154,255,.2)");disk.addColorStop(1,"rgba(0,0,0,0)");x.strokeStyle=disk;x.lineWidth=Math.max(3,rad*.28);x.shadowBlur=rad*.55;x.shadowColor="#ff9c58";x.beginPath();x.ellipse(0,0,rad*2.2,rad*.9,0,0,Math.PI*2);x.stroke();x.restore();x.shadowBlur=rad*.4;x.shadowColor="#b7e6ff";x.strokeStyle="rgba(215,239,255,.95)";x.lineWidth=Math.max(1.5,rad*.045);x.beginPath();x.arc(0,0,rad*1.07,0,Math.PI*2);x.stroke();const hole=x.createRadialGradient(-rad*.2,-rad*.2,0,0,0,rad);hole.addColorStop(0,"#000");hole.addColorStop(.86,"#000");hole.addColorStop(1,"#02040b");x.fillStyle=hole;x.shadowBlur=rad*.3;x.shadowColor="#000";x.beginPath();x.arc(0,0,rad,0,Math.PI*2);x.fill();x.restore();}
+function startBlackHoleAnimation(){const v=$("#blackHoleVideo");if(v){v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.controls=false;v.disablePictureInPicture=true;v.preload="auto";v.setAttribute("muted","");v.setAttribute("autoplay","");v.setAttribute("loop","");v.setAttribute("playsinline","");v.removeAttribute("controls");v.style.pointerEvents="none";if(v.readyState===0)v.load();const p=v.play();if(p?.catch)p.catch(e=>console.warn("[Astral] video autoplay blocked:",e));}if(!blackHoleFrame){const frame=()=>{if(!currentPowerState.poweredOff){blackHoleFrame=null;return;}drawBlackHole();blackHoleFrame=requestAnimationFrame(frame);};blackHoleFrame=requestAnimationFrame(frame);}}
+function stopBlackHoleAnimation(){if(blackHoleFrame){cancelAnimationFrame(blackHoleFrame);blackHoleFrame=null;}const v=$("#blackHoleVideo");if(v){v.pause();try{v.currentTime=0;}catch{}}}
+function startPowerTicker(){if(powerTicker)return;startBlackHoleAnimation();const tick=()=>{const st=Number(currentPowerState.startedAtMs||Date.now()),en=Number(currentPowerState.releaseAtMs||st+POWER_WINDOW_MS),left=Math.max(0,en-Date.now()),d=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000),el=$("#powerTimer");if(el)el.textContent=currentPowerState.releaseRequested?"Release sequence • event horizon expanding":left?"Processing power • "+d+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
 function stopPowerTicker(){if(powerTicker)clearInterval(powerTicker);powerTicker=null;stopBlackHoleAnimation();}
 let powerWatchStarting=false;
 async function watchSiteControl(){
@@ -284,12 +249,13 @@ async function watchSiteControl(){
       const statusText=$("#statusText");
       if(statusText)statusText.textContent="Could not check site power status. Check Firestore read permissions.";
     }
+    watchAccessWindow();watchGlobalChat();watchAnnouncement();
     if(siteControlUnsub)siteControlUnsub();
     siteControlUnsub=f.firestore.onSnapshot(ref,snap=>{
       currentPowerState=snap.exists()?snap.data():{poweredOff:false};
       console.info("[Astral] Database power state:",currentPowerState.poweredOff?"OFF":"ON");
       applyPowerGate();
-      updatePowerAdminUI();
+      updatePowerAdminUI();scheduleReleaseCompletion();
     },error=>{
       console.error("[Astral] live power-state listener failed:",error);
       const statusText=$("#statusText");
@@ -298,7 +264,8 @@ async function watchSiteControl(){
     if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);
   }finally{powerWatchStarting=false;}
 }
-function updatePowerAdminUI(){applyPowerGate();const ready=currentPowerState.poweredOff&&Date.now()>=Number(currentPowerState.releaseAtMs||Infinity);$("#releaseVersionBtn")?.classList.toggle("hidden",!isAdmin||!ready);const el=$("#powerAdminStatus");if(el)el.textContent=currentPowerState.poweredOff?(ready?"Processing complete. Release is ready.":"Site is powered off; processing is underway."):"Site is online.";}
+function updatePowerAdminUI(){applyPowerGate();const ready=currentPowerState.poweredOff&&Date.now()>=Number(currentPowerState.releaseAtMs||Infinity);const b=$("#releaseVersionBtn");b?.classList.toggle("hidden",!isAdmin||!ready);if(b)b.textContent=currentPowerState.releaseRequested?"Release animation running…":"Release • 10-second sequence";const el=$("#powerAdminStatus");if(el)el.textContent=currentPowerState.poweredOff?(ready?"Processing complete. Release is ready.":"Site is powered off; processing is underway."):"Site is online.";updateAccessAdminUI();}
+function scheduleReleaseCompletion(){if(!isAdmin||!currentPowerState.releaseRequested||releaseFinalizeTimer)return;const st=Number(currentPowerState.releaseStartedAtMs||Date.now()),dur=Number(currentPowerState.releaseDurationMs||10000),wait=Math.max(0,st+dur-Date.now());releaseFinalizeTimer=setTimeout(async()=>{releaseFinalizeTimer=null;if(!isAdmin||!currentPowerState.releaseRequested)return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:false,releaseRequested:false,releasedAt:f.firestore.serverTimestamp(),releasedBy:u.uid},{merge:true});}catch(e){console.error("[Astral] release finalization failed:",e);alert("Release could not finish: "+(e?.message||e));}},wait);}
 async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:u.email||"",displayName:u.displayName||"",lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[Astral] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
 function watchOnlineUsers(){const f=firebase();if(!isAdmin||!f)return;if(presenceUnsub)presenceUnsub();const q=f.firestore.query(f.firestore.collection(f.db,"presence"),f.firestore.orderBy("lastSeen","desc"),f.firestore.limit(100));presenceUnsub=f.firestore.onSnapshot(q,snap=>{const online=snap.docs.map(d=>d.data()).filter(u=>Date.now()-(u.lastSeen?.toMillis?.()||0)<90000);$("#onlineCount").textContent=online.length;const list=$("#onlineUsers");list.innerHTML=online.length?online.map(u=>`<div class="admin-user"><div><b>${escapeHtml(u.displayName||u.email||"Signed-in user")}</b><small>${escapeHtml(u.email||u.uid)}</small></div><button data-ban-uid="${escapeHtml(u.uid)}" data-ban-email="${escapeHtml(u.email||"")}">Ban</button></div>`).join(""):"<p>No recently active signed-in users.</p>";list.querySelectorAll("[data-ban-uid]").forEach(b=>b.addEventListener("click",()=>{const uid=b.dataset.banUid,email=b.dataset.banEmail;if(!uid||uid===f.auth.currentUser?.uid||!confirm(`Ban ${email||uid} from Astral?`))return;f.firestore.setDoc(f.firestore.doc(f.db,"bannedUsers",uid),{uid,email,reason:"Blocked by site administrator",bannedAt:f.firestore.serverTimestamp()}).then(()=>{b.textContent="Banned";b.disabled=true;}).catch(e=>alert("Ban failed: "+e.message));}));},e=>console.error("[Astral] online list failed:",e));}
 function openAdminPanel(){if(!isAdmin)return;$("#adminPanel").classList.remove("hidden");watchOnlineUsers();updatePowerAdminUI();}
@@ -346,7 +313,7 @@ async function powerOffSite(){
     button.textContent="Power off site";
   }finally{button.disabled=false;}
 }
-async function releaseSiteVersion(){if(!isAdmin||!currentPowerState.poweredOff||Date.now()<Number(currentPowerState.releaseAtMs||Infinity))return;const f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:false,releasedAt:f.firestore.serverTimestamp(),releasedBy:f.auth.currentUser.uid},{merge:true});}catch(e){alert("Release failed: "+e.message);}}
+async function releaseSiteVersion(){if(!isAdmin||!currentPowerState.poweredOff||currentPowerState.releaseRequested||Date.now()<Number(currentPowerState.releaseAtMs||Infinity))return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{const state={releaseRequested:true,releaseStartedAtMs:Date.now(),releaseDurationMs:10000,releaseStartedBy:u.uid,updatedAt:f.firestore.serverTimestamp()};await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),state,{merge:true});currentPowerState={...currentPowerState,...state};applyPowerGate();scheduleReleaseCompletion();$("#releaseVersionBtn").disabled=true;}catch(e){alert("Release failed: "+(e?.message||e));}}
 function watchMyBan(user){const f=firebase();if(banWatchUnsub)banWatchUnsub();if(!user||!f)return;banWatchUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"bannedUsers",user.uid),snap=>{if(snap.exists()&&f.auth.currentUser?.uid===user.uid){f.signOut();alert("This account is currently banned from Astral.");}},e=>console.warn("[Astral] ban listener failed:",e));}
 async function checkBan(user){if(!user)return false;const f=firebase();try{const snap=await f.firestore.getDoc(f.firestore.doc(f.db,"bannedUsers",user.uid));if(!snap.exists())return false;await f.signOut();alert("This account is currently banned from Astral.");return true;}catch(e){console.warn("[Astral] ban check failed:",e);return false;}}
 
@@ -365,7 +332,6 @@ function bootAuth() {
   setupGoogle();
 }
 
-setupPowerScreenAccess();
 bootAuth();
 
 $("#refreshAgentBtn")?.addEventListener("click", () => sendAgentTask("refresh_status"));
@@ -765,6 +731,15 @@ $("#powerOffBtn")?.addEventListener("click",powerOffSite);
 if($("#powerDurationSeconds")){$("#powerDurationSeconds").value=String(Math.max(1,Math.min(2592000,Math.round(POWER_WINDOW_MS/1000))));$("#powerDurationSeconds").addEventListener("input",()=>$("#powerDurationSeconds").setCustomValidity(""));}
 
 $("#releaseVersionBtn")?.addEventListener("click",releaseSiteVersion);
+$("#powerAdminOpen")?.addEventListener("click",()=>{if(isAdmin)openAdminPanel();});
+$("#grantAccessBtn")?.addEventListener("click",grantTemporaryAccess);
+$("#revokeAccessBtn")?.addEventListener("click",revokeTemporaryAccess);
+$("#announcementPublishBtn")?.addEventListener("click",publishAnnouncement);
+$("#announcementClearBtn")?.addEventListener("click",clearAnnouncement);
+$("#homeChatSend")?.addEventListener("click",()=>sendGlobalChat("homeChatInput"));
+$("#adminChatSend")?.addEventListener("click",()=>sendGlobalChat("adminChatInput"));
+$("#homeChatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendGlobalChat("homeChatInput");}});
+$("#adminChatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendGlobalChat("adminChatInput");}});
 
 renderQuick();
 renderCustomShortcuts();
