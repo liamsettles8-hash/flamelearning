@@ -1,18 +1,30 @@
 # Astral Patch Notes
 
-## December 19, 2026 — Playit.gg and account-sync notes
+## December 19, 2026 — Public launch, Playit.gg, profile sync, and Firestore security
 
 ### Connection
 - Astral's public domain is `theastral.store`.
 - The deployment has moved from PortWarp to a Playit.gg HTTP tunnel.
 - The local Wisp service is configured on `127.0.0.1:3000`, with TLS termination handled by Playit.gg.
+- The Wisp client endpoint is configured through `public/agent-config.js`.
 
 ### Cross-device Astral profile sync
-- Signed-in Astral accounts already save bookmarks, open tabs, custom shortcuts, and preferences to the user's Firestore document at `users/{uid}`.
+- Signed-in Astral accounts save bookmarks, open tabs, custom shortcuts, and preferences to their own Firestore document at `users/{uid}`.
 - Those Astral profile items are restored after signing into the same Astral account on another device.
 - Guest sessions do not sync to an Astral account.
+- The profile document is limited to Astral workspace data; third-party website passwords, cookies, OAuth tokens, and login sessions are not uploaded or copied.
 
-### Security and account boundaries
-- Third-party website passwords, cookies, OAuth tokens, and login sessions are not copied into Astral's Firestore profile.
-- A user must sign in to services such as Google/YouTube on each device using that service's own sign-in flow.
-- Future cross-device sync work should focus on safe Astral-owned profile data (for example, bookmarks, shortcuts, preferences, and other non-secret browser workspace data).
+### Firestore security hardening
+- Replaced the broad per-user read/write rule with field-level validation and size limits for Astral profile documents.
+- Restricted profile reads and writes to the authenticated user's matching Firebase UID.
+- Disabled collection listing for private user profiles.
+- Added explicit ownership and field validation for presence and agent requests.
+- Restricted site power, temporary access, announcements, bans, and chat moderation writes to the verified administrator.
+- Limited public reads to the site state, temporary-access status, announcement, global chat, and Wisp configuration documents needed by the public site.
+- Added a 40-message query limit for global chat and a 100-record limit for the admin presence query.
+- All unmatched Firestore paths are denied by default.
+
+### Security note
+- Firebase encryption at rest and HTTPS protect stored data and transport, but are not end-to-end/zero-knowledge encryption. Firebase project administrators and authorized server-side code can still access data according to their permissions.
+- Do not store third-party website credentials or session cookies in Astral's Firestore profile. Users should sign in to services such as Google/YouTube through those services on each device.
+- Firestore rules in this repository must still be published in Firebase Console (Firestore Database → Rules) for the live database to enforce this update.
