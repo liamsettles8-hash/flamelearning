@@ -18,9 +18,6 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function validServerTimestamp(fieldName) {
-      return request.resource.data[fieldName] == request.time;
-    }
 
     // Site power state. Public clients only need to read this one document.
     // updatedAt is optional because the app's final release-completion write
@@ -57,7 +54,7 @@ service cloud.firestore {
         && (!("startedBy" in request.resource.data)
           || request.resource.data.startedBy == request.auth.uid)
         && (!("updatedAt" in request.resource.data)
-          || validServerTimestamp("updatedAt"))
+          || request.resource.data.updatedAt == request.time)
         && (!("releaseRequested" in request.resource.data)
           || request.resource.data.releaseRequested is bool)
         && (!("releaseStartedAtMs" in request.resource.data)
@@ -69,7 +66,7 @@ service cloud.firestore {
         && (!("releaseStartedBy" in request.resource.data)
           || request.resource.data.releaseStartedBy == request.auth.uid)
         && (!("releasedAt" in request.resource.data)
-          || validServerTimestamp("releasedAt"))
+          || request.resource.data.releasedAt == request.time)
         && (!("releasedBy" in request.resource.data)
           || request.resource.data.releasedBy == request.auth.uid);
 
@@ -87,7 +84,7 @@ service cloud.firestore {
         ])
         && request.resource.data.activeUntilMs is number
         && request.resource.data.activeUntilMs >= 0
-        && validServerTimestamp("updatedAt")
+        && request.resource.data.updatedAt == request.time
         && (!("grantedBy" in request.resource.data)
           || request.resource.data.grantedBy == request.auth.uid)
         && (!("revokedBy" in request.resource.data)
@@ -115,7 +112,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
-        && validServerTimestamp("createdAt");
+        && request.resource.data.createdAt == request.time;
 
       allow update, delete: if isAdmin();
     }
@@ -136,7 +133,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 500
         && request.resource.data.updatedBy == request.auth.uid
-        && validServerTimestamp("updatedAt");
+        && request.resource.data.updatedAt == request.time;
 
       allow delete: if false;
     }
@@ -155,7 +152,7 @@ service cloud.firestore {
         && request.resource.data.email.size() <= 254
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 200
-        && validServerTimestamp("lastSeen");
+        && request.resource.data.lastSeen == request.time;
 
       allow get: if owns(uid) || isAdmin();
       allow list: if isAdmin()
@@ -181,7 +178,7 @@ service cloud.firestore {
         && request.resource.data.email.size() <= 254
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 300
-        && validServerTimestamp("bannedAt");
+        && request.resource.data.bannedAt == request.time;
 
       allow delete: if isAdmin();
     }
@@ -202,7 +199,7 @@ service cloud.firestore {
           "refresh_status", "sync_preferences"
         ]
         && request.resource.data.status == "pending"
-        && validServerTimestamp("createdAt")
+        && request.resource.data.createdAt == request.time
         && (!("settings" in request.resource.data)
           || (request.resource.data.settings is map
             && request.resource.data.settings.keys().hasOnly([
@@ -274,7 +271,7 @@ service cloud.firestore {
         && request.resource.data.settings.startup in ["home", "google"]
         && request.resource.data.settings.smoothLoading is bool
         && request.resource.data.settings.compactTabs is bool
-        && validServerTimestamp("updatedAt");
+        && request.resource.data.updatedAt == request.time;
 
       allow delete: if owns(userId);
     }
