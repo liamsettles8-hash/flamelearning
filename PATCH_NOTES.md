@@ -1,3 +1,27 @@
+## December 19, 2026 — Full JavaScript and Firestore call-site audit
+
+### Firebase project and permissions
+- Verified the Firebase project ID is `flameproxy-30d7f` in the browser config, `.env.example`, and Node agent. The Firebase Console project path must include the final `f`; the previously shared project path without it was incorrect.
+- Audited the Firestore reads, listeners, queries, creates, merges, and admin writes in `public/app.js` against `firestore.rules`. The current document paths, ownership checks, query limits, field names, and server-timestamp checks match the active app call sites; no broad permission relaxation was needed.
+- Updated the admin UI check to require the same verified-email state as the Firestore admin rule, preventing an unverified account from seeing admin controls it cannot use.
+
+### Browser and profile reliability
+- Isolated local Astral profile data when switching between different signed-in account UIDs so one account's local bookmarks, shortcuts, settings, or open tabs are not automatically copied into another account.
+- Queued cloud sync when a tab's URL or loaded title changes, and when settings are reset.
+- Wired the custom-shortcut form to create, validate, render, and sync shortcuts within the existing 24-shortcut limit.
+- Applied the selected startup-page preference at launch.
+- Restricted browser navigation normalization to HTTP and HTTPS URLs; other schemes are treated as search text.
+
+### Node agent
+- Fixed graceful shutdown tracking so the agent waits for active task promises rather than waiting on task ID strings.
+
+### Audit boundaries
+- The active app service worker is the root `/sw.js`; `public/sw.js` is a duplicate legacy file and is not registered by the current app.
+- `src/server.js` is a legacy server file not used by the root `npm start` script; the active root start script runs `agent.js`.
+- Scramjet, controller, utility, Libcurl, and Epoxy build outputs are upstream/runtime bundles and were not rewritten as Astral application code.
+- This was a source-level audit. A live browser run and Firebase Rules Simulator test are still required to verify deployed behavior.
+
+
 # Astral Patch Notes
 
 ## December 19, 2026 — Firestore rules compatibility fix
