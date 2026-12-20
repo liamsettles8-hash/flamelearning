@@ -688,10 +688,9 @@ setUserUI();
   addEventListener("resize",resize,{passive:true});addEventListener("pointermove",move,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!raf)draw();});resize();draw();
 })();
 
-$("#accountBtn")?.addEventListener("click", () => $("#accountMenu").classList.toggle("hidden"));
-$("#signInBtn")?.addEventListener("click", openAuth);
+$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());
 $("#sideHome")?.addEventListener("click", () => { showHome(); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideHome")?.classList.add("active"); });
-$("#brandHome")?.addEventListener("click", e => { e.preventDefault(); showHome(); });
+$("#sideNav .brand")?.addEventListener("click", e => { e.preventDefault(); showHome(); });
 $("#sideBrowserr")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowser")?.classList.add("active"); });
 $("#sideShortcuts")?.addEventListener("click", () => { showHome(); $("#shortcutsSection")?.scrollIntoView({behavior:"smooth"}); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideShortcuts")?.classList.add("active"); });
 $("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) showBrowser(); toggleSettings(true); });
