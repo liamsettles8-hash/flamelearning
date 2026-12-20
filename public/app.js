@@ -295,8 +295,7 @@ bootAuth();
 $("#sideHome")?.addEventListener("click",()=>{showHome();document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideHome")?.classList.add("active");});
 $("#sideBrowser")?.addEventListener("click",()=>{openBrowser(tabs[activeTab]?.url||"https://www.google.com/");document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideBrowser")?.classList.add("active");});
 $("#sideShortcuts")?.addEventListener("click",()=>{showHome();$("#shortcutsSection")?.scrollIntoView({behavior:"smooth"});document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideShortcuts")?.classList.add("active");});
-$("#sideSettings")?.addEventListener("click",()=>{if(browser.classList.contains("hidden"))openBrowser(tabs[activeTab]?.url||"https://www.google.com/");toggleSettings(true);});
-$("#adminBtn")?.addEventListener("click",openAdminPanel);
+$("#sideSettings")?.addEventListener("click",()=>{if(browser.classList.contains("hidden")){home.classList.add("hidden");browser.classList.remove("hidden");}toggleSettings(true);});
 $("#powerDuration")?.addEventListener("change",e=>{const n=Number(e.target.value);if(Number.isFinite(n)&&n>0){POWER_WINDOW_MS=n;localStorage.setItem("astral_power_duration",String(n));}});
 if($("#powerDuration"))$("#powerDuration").value=String(POWER_WINDOW_MS);
 (()=>{const canvas=$("#starfield"),ctx=canvas?.getContext("2d"),glow=$("#cursorGlow");if(!canvas||!ctx)return;let w=0,h=0,stars=[],mouse={x:-1000,y:-1000};const resize=()=>{w=canvas.width=innerWidth*devicePixelRatio;h=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+"px";canvas.style.height=innerHeight+"px";stars=Array.from({length:Math.min(150,Math.floor(innerWidth/9))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.35+.25,a:Math.random()*.55+.15,p:Math.random()*6.28}));};resize();addEventListener("resize",resize);addEventListener("pointermove",e=>{mouse.x=e.clientX*devicePixelRatio;mouse.y=e.clientY*devicePixelRatio;if(glow){glow.style.left=e.clientX+"px";glow.style.top=e.clientY+"px";}});const draw=t=>{ctx.clearRect(0,0,w,h);for(const s of stars){const a=s.a*(.75+.25*Math.sin(t*.0007+s.p));ctx.fillStyle="rgba(191,211,255,"+a+")";ctx.beginPath();ctx.arc(s.x,s.y,s.r*devicePixelRatio,0,Math.PI*2);ctx.fill();const dx=s.x-mouse.x,dy=s.y-mouse.y,d=Math.hypot(dx,dy);if(d<155*devicePixelRatio){ctx.strokeStyle="rgba(123,173,255,"+((1-d/(155*devicePixelRatio))*.24)+")";ctx.lineWidth=devicePixelRatio;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(mouse.x,mouse.y);ctx.stroke();}}requestAnimationFrame(draw);};requestAnimationFrame(draw);})();
@@ -466,7 +465,7 @@ function normalizeWispAddress(value) {
 async function getSharedWispUrl() {
   // Use the published static endpoint immediately. A Firestore read here made
   // every first navigation wait for Firebase even though this value is known.
-  const address = normalizeWispAddress(window.FLAME_CONFIG?.wispAddress);
+  const address = normalizeWispAddress(window.ASTRAL_CONFIG?.wispAddress);
   if (!address) {
     throw new Error("No valid Wisp host:port is configured in public/agent-config.js.");
   }
@@ -641,7 +640,7 @@ $("#addressForm").addEventListener("submit", e => {
   tabs[activeTab].frame.go(target);
 });
 
-$("#openBrowser").addEventListener("click", () => openBrowser("https://www.google.com/"));
+$("#openBrowser")?.addEventListener("click", () => openBrowser("https://www.google.com/"));
 $("#homeBtn").addEventListener("click", showHome);
 
 $("#backBtn").addEventListener("click", () => {
