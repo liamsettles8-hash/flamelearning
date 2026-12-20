@@ -8,6 +8,7 @@
 ### Browser and profile reliability
 - Isolated local Astral profile data when switching between different signed-in account UIDs so one account's local bookmarks, shortcuts, settings, or open tabs are not automatically copied into another account.
 - Queued cloud sync when a tab's URL or loaded title changes, and when settings are reset.
+- Added client-side bounds and allowlist normalization for profile bookmarks, preference values, profile identity fields, presence fields, and the saved power duration so malformed local storage values do not generate rule-rejected writes.
 - Wired the custom-shortcut form to create, validate, render, and sync shortcuts within the existing 24-shortcut limit.
 - Applied the selected startup-page preference at launch.
 - Restricted browser navigation normalization to HTTP and HTTPS URLs; other schemes are treated as search text.
