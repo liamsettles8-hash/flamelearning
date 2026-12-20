@@ -597,13 +597,16 @@ function activateTab(index) {
 
 function closeTab(index) {
   if (!tabs[index]) return;
+  const closingActiveTab = index === activeTab;
   tabs[index].iframe.remove();
   tabs.splice(index, 1);
   if (!tabs.length) {
+    activeTab = -1;
     createTab("https://www.google.com/");
     return;
   }
-  activeTab = Math.min(activeTab, tabs.length - 1);
+  if (index < activeTab) activeTab -= 1;
+  else if (closingActiveTab) activeTab = Math.min(index, tabs.length - 1);
   activateTab(activeTab);
   scheduleSync();
 }
