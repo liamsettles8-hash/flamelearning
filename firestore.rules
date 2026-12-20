@@ -1,176 +1,262 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() {
       return request.auth != null;
     }
 
+    // Keep admin writes server-authorized by the Firebase ID token.
+    // The admin must sign in with this exact, verified email address.
     function isAdmin() {
       return signedIn()
         && request.auth.token.email == "axl122yt@gmail.com"
         && request.auth.token.email_verified == true;
     }
 
-    function isOwnUser(userId) {
-      return signedIn() && request.auth.uid == userId;
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    // Match the app's empty-string fallback when an auth provider has no email.
-    function emailMatchesAuth(email) {
-      return email is string
-        && email.size() <= 254
-        && (request.auth.token.email == null
-          ? email == ""
-          : email == request.auth.token.email);
+    function validServerTimestamp(fieldName) {
+      return request.resource.data[fieldName] == request.time;
     }
 
-    // Public site state is readable; only the verified administrator can write it.
+    // Site power state. Public clients only need to read this one document.
+    // updatedAt is optional because the app's final release-completion write
+    // intentionally updates poweredOff/releaseRequested/releasedAt/releasedBy
+    // without sending updatedAt again.
     match /siteControl/state {
       allow get: if true;
       allow list: if false;
+
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([
-          "poweredOff", "startedAtMs", "releaseAtMs", "powerDurationMs",
-          "startedBy", "updatedAt", "releaseRequested",
-          "releaseStartedAtMs", "releaseDurationMs", "releaseStartedBy",
-          "releasedAt", "releasedBy"
+          "poweredOff",
+          "startedAtMs",
+          "releaseAtMs",
+          "powerDurationMs",
+          "startedBy",
+          "updatedAt",
+          "releaseRequested",
+          "releaseStartedAtMs",
+          "releaseDurationMs",
+          "releaseStartedBy",
+          "releasedAt",
+          "releasedBy"
         ])
         && request.resource.data.poweredOff is bool
-        && request.resource.data.updatedAt == request.time
-        && (!("startedAtMs" in request.resource.data) || request.resource.data.startedAtMs is number)
-        && (!("releaseAtMs" in request.resource.data) || request.resource.data.releaseAtMs is number)
-        && (!("powerDurationMs" in request.resource.data) || (
-          request.resource.data.powerDurationMs is number
-          && request.resource.data.powerDurationMs >= 1000
-          && request.resource.data.powerDurationMs <= 2592000000
-        ))
-        && (!("startedBy" in request.resource.data) || request.resource.data.startedBy == request.auth.uid)
-        && (!("releaseRequested" in request.resource.data) || request.resource.data.releaseRequested is bool)
-        && (!("releaseStartedAtMs" in request.resource.data) || request.resource.data.releaseStartedAtMs is number)
-        && (!("releaseDurationMs" in request.resource.data) || (
-          request.resource.data.releaseDurationMs is number
-          && request.resource.data.releaseDurationMs >= 0
-          && request.resource.data.releaseDurationMs <= 30000
-        ))
-        && (!("releaseStartedBy" in request.resource.data) || request.resource.data.releaseStartedBy == request.auth.uid)
-        && (!("releasedBy" in request.resource.data) || request.resource.data.releasedBy == request.auth.uid);
+        && (!("startedAtMs" in request.resource.data)
+          || request.resource.data.startedAtMs is number)
+        && (!("releaseAtMs" in request.resource.data)
+          || request.resource.data.releaseAtMs is number)
+        && (!("powerDurationMs" in request.resource.data)
+          || (request.resource.data.powerDurationMs is number
+            && request.resource.data.powerDurationMs >= 1000
+            && request.resource.data.powerDurationMs <= 2592000000))
+        && (!("startedBy" in request.resource.data)
+          || request.resource.data.startedBy == request.auth.uid)
+        && (!("updatedAt" in request.resource.data)
+          || validServerTimestamp("updatedAt"))
+        && (!("releaseRequested" in request.resource.data)
+          || request.resource.data.releaseRequested is bool)
+        && (!("releaseStartedAtMs" in request.resource.data)
+          || request.resource.data.releaseStartedAtMs is number)
+        && (!("releaseDurationMs" in request.resource.data)
+          || (request.resource.data.releaseDurationMs is number
+            && request.resource.data.releaseDurationMs >= 0
+            && request.resource.data.releaseDurationMs <= 30000))
+        && (!("releaseStartedBy" in request.resource.data)
+          || request.resource.data.releaseStartedBy == request.auth.uid)
+        && (!("releasedAt" in request.resource.data)
+          || validServerTimestamp("releasedAt"))
+        && (!("releasedBy" in request.resource.data)
+          || request.resource.data.releasedBy == request.auth.uid);
+
       allow delete: if false;
     }
 
-    // The public reads only the current temporary-access window.
+    // Temporary access is public-readable but administrator-writable.
     match /siteControl/accessWindow {
       allow get: if true;
       allow list: if false;
+
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([
           "activeUntilMs", "grantedBy", "revokedBy", "updatedAt"
         ])
         && request.resource.data.activeUntilMs is number
         && request.resource.data.activeUntilMs >= 0
-        && request.resource.data.updatedAt == request.time
-        && (!("grantedBy" in request.resource.data) || request.resource.data.grantedBy == request.auth.uid)
-        && (!("revokedBy" in request.resource.data) || request.resource.data.revokedBy == request.auth.uid);
+        && validServerTimestamp("updatedAt")
+        && (!("grantedBy" in request.resource.data)
+          || request.resource.data.grantedBy == request.auth.uid)
+        && (!("revokedBy" in request.resource.data)
+          || request.resource.data.revokedBy == request.auth.uid);
+
       allow delete: if false;
     }
 
+    // Global chat: public reads are bounded by the query used in app.js.
     match /globalChat/{messageId} {
       allow get: if true;
-      allow list: if request.query.limit != null && request.query.limit <= 40;
+      allow list: if request.query.limit != null
+        && request.query.limit <= 40;
+
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(["uid", "displayName", "text", "createdAt"])
-        && request.resource.data.keys().hasAll(["uid", "displayName", "text", "createdAt"])
+        && request.resource.data.keys().hasOnly([
+          "uid", "displayName", "text", "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "uid", "displayName", "text", "createdAt"
+        ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 40
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
-        && request.resource.data.createdAt == request.time;
+        && validServerTimestamp("createdAt");
+
       allow update, delete: if isAdmin();
     }
 
+    // One public announcement document; only the verified admin can change it.
     match /siteContent/announcement {
       allow get: if true;
       allow list: if false;
+
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(["active", "text", "updatedBy", "updatedAt"])
-        && request.resource.data.keys().hasAll(["active", "text", "updatedBy", "updatedAt"])
+        && request.resource.data.keys().hasOnly([
+          "active", "text", "updatedBy", "updatedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "active", "text", "updatedBy", "updatedAt"
+        ])
         && request.resource.data.active is bool
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 500
         && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedAt == request.time;
+        && validServerTimestamp("updatedAt");
+
       allow delete: if false;
     }
 
-    // Users can write only their own presence record; admin queries are capped.
+    // Signed-in users may write only their own heartbeat document.
     match /presence/{uid} {
-      allow create, update: if isOwnUser(uid)
-        && request.resource.data.keys().hasOnly(["uid", "email", "displayName", "lastSeen"])
-        && request.resource.data.keys().hasAll(["uid", "email", "displayName", "lastSeen"])
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          "uid", "email", "displayName", "lastSeen"
+        ])
+        && request.resource.data.keys().hasAll([
+          "uid", "email", "displayName", "lastSeen"
+        ])
         && request.resource.data.uid == request.auth.uid
-        && emailMatchesAuth(request.resource.data.email)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 80
-        && request.resource.data.lastSeen == request.time;
-      allow get: if isOwnUser(uid) || isAdmin();
-      allow list: if isAdmin() && request.query.limit != null && request.query.limit <= 100;
-      allow delete: if isOwnUser(uid) || isAdmin();
+        && request.resource.data.displayName.size() <= 200
+        && validServerTimestamp("lastSeen");
+
+      allow get: if owns(uid) || isAdmin();
+      allow list: if isAdmin()
+        && request.query.limit != null
+        && request.query.limit <= 100;
+      allow delete: if owns(uid) || isAdmin();
     }
 
-    // Ban records are private to the affected user and the administrator.
+    // Ban documents are private to the affected account and administrator.
     match /bannedUsers/{uid} {
-      allow get: if isOwnUser(uid) || isAdmin();
+      allow get: if owns(uid) || isAdmin();
       allow list: if isAdmin();
+
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(["uid", "email", "reason", "bannedAt"])
-        && request.resource.data.keys().hasAll(["uid", "email", "reason", "bannedAt"])
+        && request.resource.data.keys().hasOnly([
+          "uid", "email", "reason", "bannedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "uid", "email", "reason", "bannedAt"
+        ])
         && request.resource.data.uid == uid
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 254
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 300
-        && request.resource.data.bannedAt == request.time;
+        && validServerTimestamp("bannedAt");
+
       allow delete: if isAdmin();
     }
 
-    // Client creates a pending task; trusted agent owns all later updates.
+    // Browser client creates a pending task and can only read its own task.
+    // The Node agent uses Firebase Admin SDK, which bypasses client rules.
     match /agentRequests/{requestId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           "id", "uid", "type", "status", "createdAt", "settings"
         ])
-        && request.resource.data.keys().hasAll(["id", "uid", "type", "status", "createdAt"])
+        && request.resource.data.keys().hasAll([
+          "id", "uid", "type", "status", "createdAt"
+        ])
         && request.resource.data.id == requestId
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.type in ["refresh_status", "sync_preferences"]
+        && request.resource.data.type in [
+          "refresh_status", "sync_preferences"
+        ]
         && request.resource.data.status == "pending"
-        && request.resource.data.createdAt == request.time
-        && (!("settings" in request.resource.data) || request.resource.data.settings is map);
-      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+        && validServerTimestamp("createdAt")
+        && (!("settings" in request.resource.data)
+          || (request.resource.data.settings is map
+            && request.resource.data.settings.keys().hasOnly([
+              "startup", "smoothLoading", "compactTabs"
+            ])
+            && (!("startup" in request.resource.data.settings)
+              || request.resource.data.settings.startup in ["home", "newtab"])
+            && (!("smoothLoading" in request.resource.data.settings)
+              || request.resource.data.settings.smoothLoading is bool)
+            && (!("compactTabs" in request.resource.data.settings)
+              || request.resource.data.settings.compactTabs is bool)));
+
+      allow get: if signedIn()
+        && resource.data.uid == request.auth.uid;
+      allow list: if false;
       allow update, delete: if false;
     }
 
-    // Public read is limited to the single Wisp endpoint document.
+    // The browser reads the published Wisp address. The trusted Node agent
+    // publishes it with Firebase Admin SDK, so client writes stay disabled.
     match /publicConfig/wisp {
       allow get: if true;
       allow list, create, update, delete: if false;
     }
 
-    // Astral profile only: no third-party passwords, cookies, or login sessions.
+    // Astral profile sync only. No third-party site passwords, cookies,
+    // OAuth tokens, or browser login sessions belong in this document.
     match /users/{userId} {
-      allow get: if isOwnUser(userId);
+      allow get: if owns(userId);
       allow list: if false;
-      allow create, update: if isOwnUser(userId)
+
+      allow create, update: if owns(userId)
         && request.resource.data.keys().hasOnly([
-          "email", "name", "bookmarks", "tabs", "customShortcuts", "settings", "updatedAt"
+          "email",
+          "name",
+          "bookmarks",
+          "tabs",
+          "customShortcuts",
+          "settings",
+          "updatedAt"
         ])
         && request.resource.data.keys().hasAll([
-          "email", "name", "bookmarks", "tabs", "customShortcuts", "settings", "updatedAt"
+          "email",
+          "name",
+          "bookmarks",
+          "tabs",
+          "customShortcuts",
+          "settings",
+          "updatedAt"
         ])
-        && emailMatchesAuth(request.resource.data.email)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80
+        && request.resource.data.name.size() <= 200
         && request.resource.data.bookmarks is list
         && request.resource.data.bookmarks.size() <= 1000
         && request.resource.data.tabs is list
@@ -188,10 +274,11 @@ service cloud.firestore {
         && request.resource.data.settings.startup in ["home", "google"]
         && request.resource.data.settings.smoothLoading is bool
         && request.resource.data.settings.compactTabs is bool
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if isOwnUser(userId);
+        && validServerTimestamp("updatedAt");
+
+      allow delete: if owns(userId);
     }
 
-    // All unmatched paths are denied by default.
+    // No other collection or document is readable or writable by clients.
   }
 }
