@@ -35,3 +35,19 @@ button{cursor:none}
 .power-screen{background:#03050c}
 #powerDuration,#customPowerHours{margin-top:8px;padding:10px;border-radius:9px;background:#0b1020;color:#eef2ff;border:1px solid #303b5b}
 @media(pointer:coarse){body,button{cursor:auto}#astralCursor{display:none}}
+
+
+/* Persistent Astral sidebar */
+.astral-sidebar{position:fixed;z-index:60;left:0;top:0;bottom:0;width:204px;padding:24px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;background:rgba(7,10,20,.88);border-right:1px solid rgba(171,190,255,.12);backdrop-filter:blur(22px)}
+.sidebar-wordmark{font-size:31px;font-weight:800;letter-spacing:-.08em;padding:0 13px 22px;color:#eef2ff}.sidebar-wordmark span{color:#9b9aff}
+.sidebar-caption{font-size:9px;letter-spacing:.2em;color:#667493;padding:13px 13px 5px}
+.astral-sidebar button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 13px;text-align:left;border:1px solid transparent;border-radius:10px;background:transparent;color:#aeb9d3;font-size:13px;cursor:none}
+.astral-sidebar button:hover,.astral-sidebar button.active{background:rgba(145,157,255,.11);border-color:rgba(145,157,255,.14);color:#f3f4ff}
+.astral-sidebar button:first-letter{font-size:17px}
+.sidebar-bottom{margin-top:auto;padding:14px;color:#71809f;font-size:10px;letter-spacing:.18em;line-height:1.8}.sidebar-bottom small{font-size:8px;color:#53617d}
+#home{padding-left:204px;box-sizing:border-box}
+#home .topbar{padding-left:28px}
+#home .hero,#home .quick-section{width:min(1080px,calc(100% - 64px))}
+#browser .browserbar,#browser .tabs,#browser .viewport,#browser .status{margin-left:204px;width:calc(100% - 204px);box-sizing:border-box}
+#browser .settings{right:20px}
+@media(max-width:760px){.astral-sidebar{width:62px;padding:16px 7px}.sidebar-wordmark{padding:0 9px 16px}.sidebar-caption,.astral-sidebar button span,.sidebar-bottom{display:none!important}.astral-sidebar button{justify-content:center;padding:12px 4px;font-size:17px}#home{padding-left:62px}#home .hero,#home .quick-section{width:calc(100% - 28px)}#home .topbar{padding-left:14px}#browser .browserbar,#browser .tabs,#browser .viewport,#browser .status{margin-left:62px;width:calc(100% - 62px)}}
