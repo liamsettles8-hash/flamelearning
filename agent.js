@@ -29,16 +29,20 @@ initializeApp({
 
 const db = getFirestore();
 const active = new Set();
-const wispUrl = validateWispAddress(WISP_PUBLIC_ADDRESS);
+const wispUrl = WISP_PUBLIC_ADDRESS ? validateWispAddress(WISP_PUBLIC_ADDRESS) : "";
 
-// Publish one shared endpoint for every website visitor. The Admin SDK writes
-// this document; Firestore rules allow visitors to read it but not modify it.
-await db.doc("publicConfig/wisp").set({
-  wispUrl,
-  agentId: AGENT_ID,
-  updatedAt: FieldValue.serverTimestamp()
-}, { merge: true });
-console.log(`[agent] published shared Wisp address: ${wispUrl}`);
+// Wisp is optional and is hosted separately. The local utility agent can still
+// process status and preference tasks while browser transport is not configured.
+if (wispUrl) {
+  await db.doc("publicConfig/wisp").set({
+    wispUrl,
+    agentId: AGENT_ID,
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
+  console.log(`[agent] published shared Wisp address: ${wispUrl}`);
+} else {
+  console.log("[agent] Wisp is not configured; skipping transport publication.");
+}
 let stopping = false;
 
 function validatePreferences(input) {
