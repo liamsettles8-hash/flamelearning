@@ -1,5 +1,12 @@
 # Astral Patch Notes
 
+## December 19, 2026 — In-site patch notes popup
+- Added a changelog dialog that loads the repository's `PATCH_NOTES.md` on each page load.
+- The dialog can be closed with the close button, the “Got it” button, the backdrop, or Escape.
+- Dismissal is intentionally session-only: no local-storage flag is written, so the patch notes prompt appears again after every reload or fresh visit.
+- Added a readable, responsive Astral-styled layout and safe text rendering for headings, lists, and inline code.
+
+
 ## December 19, 2026 — Firestore rules alignment for account sync
 
 ### Cross-device Astral profile
