@@ -261,32 +261,8 @@ function setupPowerScreenAccess(){
   };
   document.addEventListener("keydown",window.__powerAccessKeyHandler,true);
 }
-let blackHoleFrame=0,blackHoleLastFrame=0,blackHoleStart=0;
-function startBlackHoleAnimation(){
-  if(blackHoleFrame)return;
-  const canvas=$("#blackHoleCanvas"),ctx=canvas?.getContext("2d");if(!canvas||!ctx)return;
-  blackHoleStart=performance.now();blackHoleLastFrame=0;
-  const W=1920,H=1080,cx=W/2,cy=H/2;
-  const stars=Array.from({length:260},(_,i)=>({x:i*7919%1920,y:i*3571%1080,r:.35+(i%5)*.22,a:.2+(i%7)*.1,p:i*.71}));
-  const draw=(now)=>{
-    blackHoleFrame=requestAnimationFrame(draw);
-    if(now-blackHoleLastFrame<25)return;
-    const t=(now-blackHoleStart)/1000;blackHoleLastFrame=now;
-    ctx.fillStyle="#02030a";ctx.fillRect(0,0,W,H);
-    const bg=ctx.createRadialGradient(cx,cy,80,cx,cy,950);bg.addColorStop(0,"#10172b");bg.addColorStop(.55,"#070a16");bg.addColorStop(1,"#010207");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    for(const s of stars){ctx.globalAlpha=s.a*(.35+.65*(.5+.5*Math.sin(t*1.4+s.p)));ctx.fillStyle="#c9ddff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-    const pulse=1+Math.sin(t*1.25)*.012,rx=370*pulse,ry=118*pulse;
-    ctx.save();ctx.translate(cx,cy);ctx.rotate(-.12);
-    const halo=ctx.createRadialGradient(0,0,90,0,0,570);halo.addColorStop(0,"rgba(0,0,0,0)");halo.addColorStop(.42,"rgba(27,48,92,.08)");halo.addColorStop(.72,"rgba(67,116,205,.2)");halo.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(0,0,570,300,0,0,Math.PI*2);ctx.fill();
-    for(let j=0;j<2;j++){ctx.save();ctx.scale(1,j?-.58:.58);const g=ctx.createLinearGradient(-rx,-ry,rx,ry);g.addColorStop(0,"rgba(255,105,46,0)");g.addColorStop(.2,"rgba(255,170,92,.72)");g.addColorStop(.48,"rgba(255,245,218,1)");g.addColorStop(.68,"rgba(106,174,255,.9)");g.addColorStop(1,"rgba(255,100,45,0)");ctx.strokeStyle=g;ctx.lineWidth=j?32:45;ctx.shadowBlur=35;ctx.shadowColor="#ff9c57";ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,Math.PI*1.02,Math.PI*1.98);ctx.stroke();ctx.restore();}
-    for(let k=0;k<5;k++){ctx.save();ctx.rotate(t*(.18+k*.035)*(k%2?-1:1)+k*.23);ctx.scale(1,.28+k*.035);const grad=ctx.createLinearGradient(-500,-80,500,80);grad.addColorStop(0,"rgba(255,74,30,0)");grad.addColorStop(.22,"rgba(255,113,48,.16)");grad.addColorStop(.42,"rgba(255,205,145,.92)");grad.addColorStop(.52,"rgba(255,250,225,.98)");grad.addColorStop(.7,"rgba(255,130,66,.65)");grad.addColorStop(1,"rgba(255,80,30,0)");ctx.strokeStyle=grad;ctx.lineWidth=14-k*1.6;ctx.shadowBlur=20;ctx.shadowColor=k%2?"#ff7c43":"#ffd1a0";ctx.beginPath();ctx.ellipse(0,0,rx+20+k*22,ry+30+k*12,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
-    for(let n=0;n<18;n++){const ang=t*(.65+n*.004)+n*Math.PI/9,ex=Math.cos(ang)*(rx+35+(n%4)*16),ey=Math.sin(ang)*(ry+18+(n%3)*9);ctx.globalAlpha=.35+.6*(.5+.5*Math.sin(t*3+n));ctx.fillStyle=n%3?"#ffb477":"#fff0cf";ctx.shadowBlur=24;ctx.shadowColor="#ff9a53";ctx.beginPath();ctx.ellipse(ex,ey,5+(n%3)*2,2.2,ang,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
-    ctx.save();ctx.scale(1,.72);const edge=ctx.createRadialGradient(0,0,135,0,0,198);edge.addColorStop(0,"#000");edge.addColorStop(.82,"#000");edge.addColorStop(.94,"#010207");edge.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=edge;ctx.beginPath();ctx.arc(0,0,198,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(255,232,204,.82)";ctx.lineWidth=3;ctx.shadowBlur=24;ctx.shadowColor="#ffb16e";ctx.beginPath();ctx.ellipse(0,0,192,192,0,t*.55,t*.55+Math.PI*1.45);ctx.stroke();ctx.restore();ctx.restore();
-    ctx.save();ctx.translate(cx,cy);for(let q=0;q<3;q++){ctx.globalAlpha=.08+q*.025;ctx.strokeStyle=q%2?"#7eaaff":"#ffc18b";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,235+q*17,174+q*12,Math.sin(t*.2)*.03,t*.12+q,t*.12+q+Math.PI*1.75);ctx.stroke();}ctx.restore();ctx.globalAlpha=1;
-  };
-  blackHoleFrame=requestAnimationFrame(draw);
-}
-function stopBlackHoleAnimation(){if(blackHoleFrame)cancelAnimationFrame(blackHoleFrame);blackHoleFrame=0;blackHoleLastFrame=0;}
+function startBlackHoleAnimation(){const video=$("#blackHoleVideo");if(!video)return;video.muted=true;video.loop=true;video.playsInline=true;video.preload="auto";if(video.readyState===0)video.load();const playPromise=video.play();if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(error=>console.warn("[Astral] black-hole video playback failed:",error));}
+function stopBlackHoleAnimation(){const video=$("#blackHoleVideo");if(video){video.pause();try{video.currentTime=0;}catch{}}}
 function startPowerTicker(){if(powerTicker)return;startBlackHoleAnimation();const tick=()=>{const start=Number(currentPowerState.startedAtMs||Date.now()),end=Number(currentPowerState.releaseAtMs||start+POWER_WINDOW_MS),left=Math.max(0,end-Date.now());const days=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);const t=$("#powerTimer");t.textContent=left?"Processing power • "+days+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
 function stopPowerTicker(){if(powerTicker)clearInterval(powerTicker);powerTicker=null;stopBlackHoleAnimation();}
 let powerWatchStarting=false;
