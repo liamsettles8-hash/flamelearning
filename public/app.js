@@ -154,12 +154,12 @@ async function restoreCloudData() {
   } catch (e) { handleFirestoreError(e); console.warn("[Astral] restore failed", e); }
 }
 function setUserUI() {
-  const label = $("#accountLabel");
-  if (label) label.textContent = currentUser ? (currentUser.displayName || currentUser.email) : guestMode ? "Guest session" : "Guest session";
-  const signIn = $("#signInBtn");
-  if (signIn) signIn.classList.toggle("hidden", !!currentUser);
   const account = $("#accountBtn");
-  if (account) account.title = currentUser ? "Account options" : "Guest session";
+  if (!account) return;
+  account.textContent = currentUser
+    ? "👤 " + (currentUser.displayName || currentUser.email)
+    : guestMode ? "Guest" : "Sign in";
+  account.title = currentUser ? "Account options" : guestMode ? "Guest session" : "Sign in";
 }
 function openAuth() { $("#authModal").classList.remove("hidden"); $("#authError").textContent = ""; $("#authNameWrap").classList.toggle("hidden", authMode === "login"); $("#authTitle").textContent = authMode === "login" ? "Sign in to Astral" : "Create your Astral account"; }
 function closeAuth() { $("#authModal").classList.add("hidden"); }
@@ -317,13 +317,13 @@ function showHome() {
   home.classList.remove("hidden");
   browser.classList.add("hidden");
   $("#sideHome")?.classList.add("active");
-  $("#sideBrowse")?.classList.remove("active");
+  $("#sideBrowser")?.classList.remove("active");
 }
 
 function showBrowser() {
   home.classList.add("hidden");
   browser.classList.remove("hidden");
-  $("#sideBrowse")?.classList.add("active");
+  $("#sideBrowser")?.classList.add("active");
   $("#sideHome")?.classList.remove("active");
 }
 
@@ -694,7 +694,7 @@ $("#brandHome")?.addEventListener("click", e => { e.preventDefault(); showHome()
 $("#sideBrowser")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowse")?.classList.add("active"); });
 $("#sideShortcuts")?.addEventListener("click", () => { showHome(); $("#shortcutsSection")?.scrollIntoView({behavior:"smooth"}); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideShortcuts")?.classList.add("active"); });
 $("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); toggleSettings(true); });
-$("#addShortcutFocus")?.addEventListener("click", () => { $("#shortcutName")?.focus(); $("#shortcutForm")?.scrollIntoView({behavior:"smooth"}); });
+
 $("#guestBtn")?.addEventListener("click", continueAsGuest);
 $("#authClose")?.addEventListener("click", closeAuth);
 $("#authForm")?.addEventListener("submit", submitAuth);
