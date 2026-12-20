@@ -458,7 +458,7 @@ async function getSharedWispUrl() {
   // every first navigation wait for Firebase even though this value is known.
   const address = normalizeWispAddress(window.ASTRAL_CONFIG?.wispAddress);
   if (!address) {
-    throw new Error("No valid Wisp host:port is configured in public/agent-config.js.");
+    throw new Error("Astral remote transport is not configured yet. A hosted Wisp endpoint is required before browser tabs can load sites.");
   }
   console.info("[Astral] Using Wisp address:", address);
   return "wss://" + address + "/wisp/";
