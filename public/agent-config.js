@@ -1,5 +1,5 @@
-// Astral's browser transport will be hosted separately from your personal PC.
-// Add the public host:port here after the remote Wisp service is deployed.
+// Wisp endpoint for the Astral browser transport.
+// Keep the Wisp server and its tunnel running on the host PC.
 window.ASTRAL_CONFIG = {
-  wispAddress: ""
+  wispAddress: "j1a4w9kh.free.tryportwarp.cc:443"
 };
