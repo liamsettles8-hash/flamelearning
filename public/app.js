@@ -25,6 +25,7 @@ let activeTab = -1;
 let currentUser = null;
 let guestMode = false;
 let syncTimer = null;
+let profileSyncUnsub = null;
 let authMode = "login";
 let firebaseReady = false;
 let quotaPopupShown = false;
@@ -137,6 +138,63 @@ async function saveCloud() {
   } catch (e) { handleFirestoreError(e); console.warn("[Astral] sync failed", e); }
 }
 function scheduleSync() { if (!currentUser || guestMode) return; clearTimeout(syncTimer); syncTimer = setTimeout(saveCloud, 500); }
+
+function restoreCloudTabs(remoteTabs) {
+  if (!Array.isArray(remoteTabs) || !controller) {
+    window.__astralPendingCloudTabs = Array.isArray(remoteTabs) ? remoteTabs : [];
+    return;
+  }
+  for (const tab of remoteTabs) {
+    if (!tab?.url) continue;
+    const url = normalize(tab.url);
+    if (!tabs.some(openTab => normalize(openTab.url) === url)) createTab(url);
+  }
+  window.__astralPendingCloudTabs = [];
+}
+
+function cloudProfileMatchesLocal(data) {
+  try {
+    return JSON.stringify(data.bookmarks || []) === JSON.stringify(localBookmarks())
+      && JSON.stringify(data.customShortcuts || []) === JSON.stringify(readCustomShortcuts())
+      && JSON.stringify(data.settings || {}) === JSON.stringify(prefs())
+      && JSON.stringify(data.tabs || []) === JSON.stringify(collectTabs());
+  } catch { return false; }
+}
+
+function applyCloudProfile(data) {
+  if (Array.isArray(data.bookmarks)) saveLocalBookmarks(data.bookmarks);
+  if (Array.isArray(data.customShortcuts)) {
+    localStorage.setItem("customShortcuts", JSON.stringify(data.customShortcuts));
+    renderCustomShortcuts();
+  }
+  if (data.settings && typeof data.settings === "object") {
+    for (const [key, value] of Object.entries(data.settings)) localStorage.setItem(key, String(value));
+    loadSettingsUI();
+  }
+  if (Array.isArray(data.tabs)) restoreCloudTabs(data.tabs);
+}
+
+function watchCloudProfile() {
+  const f = firebase();
+  const user = f?.auth?.currentUser;
+  if (!user || !f?.firestore) return;
+  if (profileSyncUnsub) profileSyncUnsub();
+  const ref = f.firestore.doc(f.db, "users", user.uid);
+  let firstSnapshot = true;
+  profileSyncUnsub = f.firestore.onSnapshot(ref, snapshot => {
+    if (firstSnapshot) { firstSnapshot = false; return; }
+    if (!snapshot.exists() || snapshot.metadata?.hasPendingWrites) return;
+    const data = snapshot.data();
+    if (cloudProfileMatchesLocal(data)) return;
+    applyCloudProfile(data);
+    setStatus("Astral synced profile changes from another device.");
+  }, error => {
+    handleFirestoreError(error);
+    console.warn("[Astral] live profile sync failed", error);
+    setStatus("Live account sync is temporarily unavailable.");
+  });
+}
+
 async function restoreCloudData() {
   const f = firebase();
   if (!f?.auth?.currentUser) return;
@@ -147,9 +205,9 @@ async function restoreCloudData() {
     if (Array.isArray(data.bookmarks)) saveLocalBookmarks(data.bookmarks);
     if (Array.isArray(data.customShortcuts)) { localStorage.setItem("customShortcuts", JSON.stringify(data.customShortcuts)); renderCustomShortcuts(); }
     if (data.settings && typeof data.settings === "object") { for (const [k,v] of Object.entries(data.settings)) localStorage.setItem(k, String(v)); loadSettingsUI(); }
-    if (!window.__flameCloudTabsRestored && Array.isArray(data.tabs) && data.tabs.length && controller) {
+    if (!window.__flameCloudTabsRestored && Array.isArray(data.tabs) && data.tabs.length) {
       window.__flameCloudTabsRestored = true;
-      for (const t of data.tabs) if (t?.url) createTab(normalize(t.url));
+      restoreCloudTabs(data.tabs);
     }
   } catch (e) { handleFirestoreError(e); console.warn("[Astral] restore failed", e); }
 }
@@ -324,10 +382,28 @@ function bootAuth() {
   firebaseReady = true;
   watchSiteControl();
   firebase().onAuth(async user => {
+    if (profileSyncUnsub) { profileSyncUnsub(); profileSyncUnsub = null; }
+    clearTimeout(syncTimer);
     currentUser=user||null; if(user) guestMode=false; isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL;
     window.__flameCloudTabsRestored=false; setUserUI(); updateAdminVisibility();
-    if(user){if(await checkBan(user))return;watchMyBan(user);await startPresence();if(isAdmin)watchOnlineUsers();closeAuth();await restoreCloudData();setStatus(`Signed in as ${user.displayName||user.email}`);}
-    else{if(presenceTicker)clearInterval(presenceTicker);if(presenceUnsub)presenceUnsub();if(banWatchUnsub)banWatchUnsub();presenceUnsub=null;banWatchUnsub=null;}
+    if(user){
+      if(await checkBan(user))return;
+      watchMyBan(user);
+      await startPresence();
+      if(isAdmin)watchOnlineUsers();
+      closeAuth();
+      await restoreCloudData();
+      const profileRef = firebase().firestore.doc(firebase().db, "users", user.uid);
+      const profileSnap = await firebase().firestore.getDoc(profileRef).catch(error => { handleFirestoreError(error); return null; });
+      if (!profileSnap?.exists()) await saveCloud();
+      watchCloudProfile();
+      setStatus(`Signed in as ${user.displayName||user.email} · Astral sync active`);
+    } else {
+      if(presenceTicker)clearInterval(presenceTicker);
+      if(presenceUnsub)presenceUnsub();
+      if(banWatchUnsub)banWatchUnsub();
+      presenceUnsub=null;banWatchUnsub=null;
+    }
   });
   setupGoogle();
 }
@@ -573,6 +649,9 @@ async function bootScramjetInternal() {
   });
 
   await withTimeout(controller.wait(), 12000, "Scramjet startup timed out. Check the service-worker files and refresh.");
+  if (Array.isArray(window.__astralPendingCloudTabs) && window.__astralPendingCloudTabs.length) {
+    restoreCloudTabs(window.__astralPendingCloudTabs);
+  }
   console.info("[Astral] Scramjet controller ready", controller.config);
   setStatus("Scramjet ready");
 }
