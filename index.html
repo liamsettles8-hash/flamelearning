@@ -3,155 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b0d12">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <meta name="description" content="Astral — A calm space to explore the web.">
-  <meta name="keywords" content="learning, education, study, research, educational browser, school, student">
+  <meta name="theme-color" content="#070914">
+  <meta name="description" content="Astral — a quiet space for browsing, discovery, and getting things done.">
   <meta name="application-name" content="Astral">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>Astral</title>
   <link rel="stylesheet" href="/public/styles.css">
 </head>
 <body>
-  <canvas id="astralStars" aria-hidden="true"></canvas>
-  <div id="astralCursor" aria-hidden="true"></div>
-  <main id="home" class="home">
-    <nav class="topbar">
-      <div class="brand"><span class="brand-mark">F</span><span>Astral</span></div>
-      <div class="account-area"><button id="accountBtn" class="ghost">Sign in</button><button id="adminBtn" class="ghost hidden" type="button">Admin panel</button><div id="accountMenu" class="account-menu hidden"><button id="logoutBtn">Sign out</button></div></div><button id="openBrowser" class="ghost">Open Browser</button>
-    </nav>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div id="cursorGlow" aria-hidden="true"></div>
+  <aside id="sideNav" class="side-nav">
+    <a class="brand" href="#" aria-label="Astral home"><span class="brand-mark">✦</span><span>astral</span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="side-link active" id="sideHome" type="button"><span>⌂</span>Home</button>
+    <button class="side-link" id="sideBrowser" type="button"><span>◉</span>Browser</button>
+    <button class="side-link" id="sideShortcuts" type="button"><span>✧</span>Shortcuts</button>
+    <div class="nav-label nav-label-bottom">PREFERENCES</div>
+    <button class="side-link" id="sideSettings" type="button"><span>⚙</span>Settings</button>
+    <button class="side-link hidden" id="adminBtn" type="button"><span>⌘</span>Admin panel</button>
+    <div class="sidebar-bottom">
+      <div class="sidebar-orbit">✦</div>
+      <span>theastral.store</span>
+      <small>Explore your space.</small>
+    </div>
+  </aside>
 
+  <main id="home" class="home app-view">
+    <header class="topbar">
+      <div class="mobile-brand">✦ astral</div>
+      <div class="account-area"><button id="accountBtn" class="ghost">Sign in</button><div id="accountMenu" class="account-menu hidden"><button id="logoutBtn">Sign out</button></div></div>
+    </header>
     <section class="hero">
-      <div class="eyebrow">A NEW SPACE TO EXPLORE</div>
-      <h1>Find your orbit.<br><span>The web, in a space of your own.</span></h1>
-      <p>A quieter, faster place to browse. Open a site, pick up where you left off, and make the space yours.</p>
-
+      <div class="eyebrow"><span class="live-dot"></span> YOUR SPACE ON THE WEB</div>
+      <h1 class="astral-wordmark">astral<span class="wordmark-star">✦</span></h1>
+      <p class="hero-copy">A little space to explore the internet.</p>
       <form id="homeForm" class="home-search">
         <span class="search-icon">⌕</span>
-        <input id="homeAddress" autocomplete="off" placeholder="Search or enter a URL…">
-        <button>Go</button>
+        <input id="homeAddress" autocomplete="off" placeholder="Search or enter a web address">
+        <button type="submit">Explore <span>↗</span></button>
       </form>
+      <div class="hero-note">Press enter to begin · Your next destination is out there</div>
     </section>
-
-    <section class="quick-section">
-      <div class="section-head">
-        <div>
-          <h2>Explore</h2>
-          <p>Your starting points across the web.</p>
-        </div>
-      </div>
+    <section class="quick-section" id="shortcutsSection">
+      <div class="section-head"><div><div class="section-kicker">YOUR LAUNCHPAD</div><h2>Pick a destination</h2><p>Places to start exploring.</p></div><span class="section-count">01 / SHORTCUTS</span></div>
       <div id="quickGrid" class="quick-grid"></div>
     </section>
-
-
     <section class="quick-section custom-section">
-      <div class="section-head"><div><h2>Your shortcuts</h2><p>Add websites you visit often.</p></div></div>
-      <form id="shortcutForm" class="shortcut-form">
-        <input id="shortcutName" maxlength="28" placeholder="Shortcut name" required>
-        <input id="shortcutUrl" placeholder="https://example.com" required>
-        <button type="submit">Add shortcut</button>
-      </form>
+      <div class="section-head"><div><div class="section-kicker">PERSONAL SPACE</div><h2>Your shortcuts</h2><p>Keep the sites you use close.</p></div></div>
+      <form id="shortcutForm" class="shortcut-form"><input id="shortcutName" maxlength="28" placeholder="Name" required><input id="shortcutUrl" placeholder="https://example.com" required><button type="submit">Add shortcut +</button></form>
       <div id="customGrid" class="quick-grid"></div>
     </section>
-
     <section class="quick-section agent-section">
-      <div class="section-head">
-        <div>
-          <h2>Connected services</h2>
-          <p>Manage the services connected to your Astral account.</p>
-        </div>
-      </div>
-      <div class="agent-panel">
-        <div class="agent-actions">
-          <button id="refreshAgentBtn" type="button">Check agent status</button>
-          <button id="syncPrefsBtn" type="button">Validate settings sync</button>
-        </div>
-        <p id="agentTaskStatus" class="agent-task-status" role="status" aria-live="polite">Sign in and start the Node agent to send tasks.</p>
-        <pre id="agentTaskOutput" class="agent-task-output" aria-live="polite">No task has been sent yet.</pre>
-      </div>
+      <div class="section-head"><div><div class="section-kicker">CONNECTED TOOLS</div><h2>Local agent</h2><p>Optional tools for your own computer.</p></div></div>
+      <div class="agent-panel"><div class="agent-actions"><button id="refreshAgentBtn" type="button">Check agent status</button><button id="syncPrefsBtn" type="button">Validate settings sync</button></div><p id="agentTaskStatus" class="agent-task-status" role="status" aria-live="polite">Sign in and start the Node agent to send tasks.</p><pre id="agentTaskOutput" class="agent-task-output" aria-live="polite">No task has been sent yet.</pre></div>
     </section>
-
-    <footer>ASTRAL • YOUR SPACE ON THE WEB</footer>
+    <footer>Astral <span>·</span> theastral.store</footer>
   </main>
 
-  <main id="browser" class="browser hidden">
+  <main id="browser" class="browser app-view hidden">
     <header class="browserbar">
       <button id="homeBtn" class="iconbtn" title="Home">⌂</button>
       <button id="backBtn" class="iconbtn" title="Back">‹</button>
       <button id="forwardBtn" class="iconbtn" title="Forward">›</button>
       <button id="reloadBtn" class="iconbtn" title="Reload">↻</button>
-
-      <form id="addressForm" class="address">
-        <span>⌕</span>
-        <input id="address" autocomplete="off" spellcheck="false" placeholder="Search or enter a URL…">
-        <button>Go</button>
-      </form>
-
-      <button id="adminBtn" class="newtab hidden" type="button">Admin</button><button id="settingsBtn" class="newtab">⚙ Settings</button><button id="newTabBtn" class="newtab">+ New tab</button>
+      <form id="addressForm" class="address"><span>⌕</span><input id="address" autocomplete="off" spellcheck="false" placeholder="Search or enter a web address"><button>Go</button></form>
+      <button id="settingsBtn" class="newtab">⚙</button><button id="newTabBtn" class="newtab">+ Tab</button>
     </header>
-
     <div id="tabs" class="tabs"></div>
     <section id="viewport" class="viewport"></section>
     <div id="status" class="status"><span id="progress"></span><span id="statusText">Ready</span></div>
-
     <aside id="settings" class="settings hidden">
-      <div class="settings-head">
-        <div><b>Settings</b><small>Astral preferences</small></div>
-        <button id="closeSettings">×</button>
-      </div>
-
-      <label>Proxy transport
-        <select id="proxySelect">
-          <option value="libcurl">Scramjet + Libcurl — best compatibility</option>
-          <option value="epoxy">Scramjet + Epoxy — lightweight alternative</option>
-        </select>
-        <small>Both transports are free/open-source and run through your own Wisp endpoint.</small>
-      </label>
-
-      <label>Startup page
-        <select id="startupSelect">
-          <option value="home">Astral Home</option>
-          <option value="google">Google</option>
-        </select>
-      </label>
-
+      <div class="settings-head"><div><b>Settings</b><small>Astral preferences</small></div><button id="closeSettings">×</button></div>
+      <label>Proxy transport<select id="proxySelect"><option value="libcurl">Scramjet + Libcurl</option><option value="epoxy">Scramjet + Epoxy</option></select><small>Uses the configured remote WebSocket transport.</small></label>
+      <label>Startup page<select id="startupSelect"><option value="home">Astral Home</option><option value="google">Google</option></select></label>
       <label class="check"><input id="smoothLoading" type="checkbox" checked> Show loading progress</label>
       <label class="check"><input id="compactTabs" type="checkbox"> Compact tabs</label>
-
       <button id="clearPrefs" class="danger">Reset settings</button>
-      <p class="settings-note">Transport changes apply to new requests. Reload the current page after switching for the cleanest result.</p>
+      <p class="settings-note">Changes apply to new requests. Reload the current page after switching transport.</p>
     </aside>
   </main>
 
-
   <section id="adminPanel" class="admin-panel hidden" aria-label="Administrator panel">
-    <header><div><h2>Astral Admin</h2><p>Administrator controls</p></div><button id="adminClose" type="button">×</button></header>
+    <header><div><div class="section-kicker">ASTRAL CONTROL</div><h2>Admin panel</h2><p>Manage access and site availability.</p></div><button id="adminClose" type="button">×</button></header>
     <div class="admin-stats"><div><strong id="onlineCount">0</strong><span>Online now</span></div><div><strong>●</strong><span>Site power</span></div></div>
     <section class="admin-section"><h3>Online users</h3><div id="onlineUsers"><p>Loading online users…</p></div></section>
-    <section class="admin-section"><h3>Site power</h3><p id="powerAdminStatus">Site is online.</p><button id="powerOffBtn" class="power-off-btn" type="button">Power off site</button><button id="releaseVersionBtn" class="release-btn hidden" type="button">Release version</button><small>Power off requires two clicks. Release becomes available after 48 hours.</small></section>
+    <section class="admin-section"><h3>Timed power off</h3><p id="powerAdminStatus">Site is online.</p><label class="duration-label" for="powerDuration">Processing duration</label><select id="powerDuration"><option value="3600000">1 hour</option><option value="21600000">6 hours</option><option value="43200000">12 hours</option><option value="86400000">24 hours</option><option value="172800000" selected>48 hours</option><option value="259200000">72 hours</option><option value="604800000">7 days</option></select><button id="powerOffBtn" class="power-off-btn" type="button">Power off site</button><button id="releaseVersionBtn" class="release-btn hidden" type="button">Release version</button><small>Power off requires two clicks. Release becomes available when the selected processing period ends.</small></section>
   </section>
   <section id="powerScreen" class="power-screen hidden" aria-live="polite"><div class="power-aura"><div id="powerDot" class="power-dot"></div></div><p id="powerTimer">Processing power…</p></section>
-
-  <div id="authModal" class="modal hidden">
-    <div class="auth-card">
-      <button id="authClose" class="auth-close">×</button>
-      <h2 id="authTitle">Sign in to Astral</h2>
-      <p>Sync bookmarks, tabs, cookies-ready settings, and preferences across devices.</p>
-      <div id="googleBtn" class="google-btn"></div>
-      <div class="auth-divider"><span>or</span></div>
-      <form id="authForm">
-        <label id="authNameWrap" class="hidden">Name<input id="authName" autocomplete="name"></label>
-        <label>Email<input id="authEmail" type="email" autocomplete="email" required></label>
-        <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></label>
-        <button class="auth-submit" type="submit">Continue</button>
-      </form>
-      <div id="authError" class="auth-error"></div>
-      <button id="switchAuth" class="auth-switch">Create an account</button>
-      <button id="guestBtn" class="auth-switch" type="button">Continue as Guest</button>
-      <small class="auth-note">Your account data is stored securely with Firebase. Authentication is handled by Firebase.</small>
-    </div>
-  </div>
-
-  <!-- Scramjet 2.x runtime: core -> controller -> utils -->
+  <div id="authModal" class="modal hidden"><div class="auth-card"><button id="authClose" class="auth-close">×</button><h2 id="authTitle">Sign in to Astral</h2><p>Sign in to sync your bookmarks, shortcuts, tabs, and preferences.</p><div id="googleBtn" class="google-btn"></div><div class="auth-divider"><span>or</span></div><form id="authForm"><label id="authNameWrap" class="hidden">Name<input id="authName" autocomplete="name"></label><label>Email<input id="authEmail" type="email" autocomplete="email" required></label><label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></label><button class="auth-submit" type="submit">Continue</button></form><div id="authError" class="auth-error"></div><button id="switchAuth" class="auth-switch">Create an account</button><button id="guestBtn" class="auth-switch" type="button">Continue as Guest</button><small class="auth-note">Authentication and account data are handled by Firebase.</small></div></div>
   <script src="/public/agent-config.js"></script>
   <script type="module" src="/public/firebase-init.js"></script>
   <script src="/scram-public/scramjet.js"></script>
