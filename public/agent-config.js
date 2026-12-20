@@ -1,5 +1,5 @@
-// Store the public Wisp address as host:port only.
-// app.js adds wss:// and /wisp/ when it creates the transport.
+// Astral's browser transport will be hosted separately from your personal PC.
+// Add the public host:port here after the remote Wisp service is deployed.
 window.ASTRAL_CONFIG = {
-  wispAddress: "j1a4w9kh.free.tryportwarp.cc:443"
+  wispAddress: ""
 };
