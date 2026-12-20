@@ -289,12 +289,87 @@ function startBlackHoleAnimation(){
 function stopBlackHoleAnimation(){if(blackHoleFrame)cancelAnimationFrame(blackHoleFrame);blackHoleFrame=0;blackHoleLastFrame=0;}
 function startPowerTicker(){if(powerTicker)return;startBlackHoleAnimation();const tick=()=>{const start=Number(currentPowerState.startedAtMs||Date.now()),end=Number(currentPowerState.releaseAtMs||start+POWER_WINDOW_MS),left=Math.max(0,end-Date.now());const days=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);const t=$("#powerTimer");t.textContent=left?"Processing power • "+days+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
 function stopPowerTicker(){if(powerTicker)clearInterval(powerTicker);powerTicker=null;stopBlackHoleAnimation();}
-function watchSiteControl(){const f=firebase();if(!f?.db)return;if(siteControlUnsub)siteControlUnsub();if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);siteControlUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"siteControl","state"),snap=>{currentPowerState=snap.exists()?snap.data():{poweredOff:false};applyPowerGate();updatePowerAdminUI();},e=>console.error("[Astral] site control listener failed:",e));}
+let powerWatchStarting=false;
+async function watchSiteControl(){
+  const f=firebase();
+  if(!f?.db||!f?.firestore)return;
+  if(powerWatchStarting)return;
+  powerWatchStarting=true;
+  try{
+    const ref=f.firestore.doc(f.db,"siteControl","state");
+    // Read the current database value on every page load, then keep it live.
+    try{
+      const initial=await f.firestore.getDoc(ref);
+      currentPowerState=initial.exists()?initial.data():{poweredOff:false};
+      applyPowerGate();
+      updatePowerAdminUI();
+    }catch(error){
+      console.error("[Astral] initial power-state read failed:",error);
+      const statusText=$("#statusText");
+      if(statusText)statusText.textContent="Could not check site power status. Check Firestore read permissions.";
+    }
+    if(siteControlUnsub)siteControlUnsub();
+    siteControlUnsub=f.firestore.onSnapshot(ref,snap=>{
+      currentPowerState=snap.exists()?snap.data():{poweredOff:false};
+      console.info("[Astral] Database power state:",currentPowerState.poweredOff?"OFF":"ON");
+      applyPowerGate();
+      updatePowerAdminUI();
+    },error=>{
+      console.error("[Astral] live power-state listener failed:",error);
+      const statusText=$("#statusText");
+      if(statusText)statusText.textContent="Live power status unavailable. Check Firestore rules.";
+    });
+    if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);
+  }finally{powerWatchStarting=false;}
+}
 function updatePowerAdminUI(){applyPowerGate();const ready=currentPowerState.poweredOff&&Date.now()>=Number(currentPowerState.releaseAtMs||Infinity);$("#releaseVersionBtn")?.classList.toggle("hidden",!isAdmin||!ready);const el=$("#powerAdminStatus");if(el)el.textContent=currentPowerState.poweredOff?(ready?"Processing complete. Release is ready.":"Site is powered off; processing is underway."):"Site is online.";}
 async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:u.email||"",displayName:u.displayName||"",lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[Astral] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
 function watchOnlineUsers(){const f=firebase();if(!isAdmin||!f)return;if(presenceUnsub)presenceUnsub();const q=f.firestore.query(f.firestore.collection(f.db,"presence"),f.firestore.orderBy("lastSeen","desc"),f.firestore.limit(100));presenceUnsub=f.firestore.onSnapshot(q,snap=>{const online=snap.docs.map(d=>d.data()).filter(u=>Date.now()-(u.lastSeen?.toMillis?.()||0)<90000);$("#onlineCount").textContent=online.length;const list=$("#onlineUsers");list.innerHTML=online.length?online.map(u=>`<div class="admin-user"><div><b>${escapeHtml(u.displayName||u.email||"Signed-in user")}</b><small>${escapeHtml(u.email||u.uid)}</small></div><button data-ban-uid="${escapeHtml(u.uid)}" data-ban-email="${escapeHtml(u.email||"")}">Ban</button></div>`).join(""):"<p>No recently active signed-in users.</p>";list.querySelectorAll("[data-ban-uid]").forEach(b=>b.addEventListener("click",()=>{const uid=b.dataset.banUid,email=b.dataset.banEmail;if(!uid||uid===f.auth.currentUser?.uid||!confirm(`Ban ${email||uid} from Astral?`))return;f.firestore.setDoc(f.firestore.doc(f.db,"bannedUsers",uid),{uid,email,reason:"Blocked by site administrator",bannedAt:f.firestore.serverTimestamp()}).then(()=>{b.textContent="Banned";b.disabled=true;}).catch(e=>alert("Ban failed: "+e.message));}));},e=>console.error("[Astral] online list failed:",e));}
 function openAdminPanel(){if(!isAdmin)return;$("#adminPanel").classList.remove("hidden");watchOnlineUsers();updatePowerAdminUI();}
-async function powerOffSite(){if(!isAdmin)return;const input=$("#powerDurationSeconds");const seconds=Number(input?.value);if(!Number.isSafeInteger(seconds)||seconds<1||seconds>2592000){if(input){input.setCustomValidity("Enter a whole number from 1 to 2,592,000 seconds.");input.reportValidity();input.focus();}return;}if(input)input.setCustomValidity("");const duration=seconds*1000;POWER_WINDOW_MS=duration;localStorage.setItem("astral_power_duration",String(duration));const b=$("#powerOffBtn");if(b.dataset.armed!=="true"){b.dataset.armed="true";b.textContent="Click again to confirm power off";setTimeout(()=>{if(b.dataset.armed==="true"){b.dataset.armed="false";b.textContent="Power off site";}},5000);return;}b.dataset.armed="false";b.textContent="Power off site";const now=Date.now(),f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:true,startedAtMs:now,releaseAtMs:now+duration,powerDurationMs:duration,startedBy:f.auth.currentUser.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Could not power off site: "+e.message);}}
+async function powerOffSite(){
+  if(!isAdmin)return;
+  const input=$("#powerDurationSeconds");
+  const seconds=Number(input?.value);
+  if(!Number.isSafeInteger(seconds)||seconds<1||seconds>2592000){
+    if(input){input.setCustomValidity("Enter a whole number from 1 to 2,592,000 seconds.");input.reportValidity();input.focus();}
+    return;
+  }
+  if(input)input.setCustomValidity("");
+  const button=$("#powerOffBtn");
+  if(button.dataset.armed!=="true"){
+    button.dataset.armed="true";
+    button.textContent="Click again to confirm power off";
+    setTimeout(()=>{if(button.dataset.armed==="true"){button.dataset.armed="false";button.textContent="Power off site";}},5000);
+    return;
+  }
+  button.dataset.armed="false";
+  button.disabled=true;
+  button.textContent="Saving power-off state…";
+  const f=firebase();
+  const user=f?.auth?.currentUser;
+  if(!f?.db||!user){
+    alert("Power off failed: Firebase is not ready or the admin session expired. Sign in again.");
+    button.disabled=false;button.textContent="Power off site";return;
+  }
+  const duration=seconds*1000;
+  const now=Date.now();
+  const nextState={poweredOff:true,startedAtMs:now,releaseAtMs:now+duration,powerDurationMs:duration,startedBy:user.uid,updatedAt:f.firestore.serverTimestamp()};
+  try{
+    // Firestore is the source of truth. Do not show the shutdown screen until
+    // the database confirms the write; then update this tab immediately.
+    await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),nextState,{merge:true});
+    POWER_WINDOW_MS=duration;
+    localStorage.setItem("astral_power_duration",String(duration));
+    currentPowerState={...nextState,updatedAt:null};
+    applyPowerGate();
+    updatePowerAdminUI();
+    button.textContent="Power off site";
+  }catch(error){
+    console.error("[Astral] power-off database write failed:",error);
+    alert("Could not power off site: "+(error?.message||"Unknown Firebase error"));
+    button.textContent="Power off site";
+  }finally{button.disabled=false;}
+}
 async function releaseSiteVersion(){if(!isAdmin||!currentPowerState.poweredOff||Date.now()<Number(currentPowerState.releaseAtMs||Infinity))return;const f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:false,releasedAt:f.firestore.serverTimestamp(),releasedBy:f.auth.currentUser.uid},{merge:true});}catch(e){alert("Release failed: "+e.message);}}
 function watchMyBan(user){const f=firebase();if(banWatchUnsub)banWatchUnsub();if(!user||!f)return;banWatchUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"bannedUsers",user.uid),snap=>{if(snap.exists()&&f.auth.currentUser?.uid===user.uid){f.signOut();alert("This account is currently banned from Astral.");}},e=>console.warn("[Astral] ban listener failed:",e));}
 async function checkBan(user){if(!user)return false;const f=firebase();try{const snap=await f.firestore.getDoc(f.firestore.doc(f.db,"bannedUsers",user.uid));if(!snap.exists())return false;await f.signOut();alert("This account is currently banned from Astral.");return true;}catch(e){console.warn("[Astral] ban check failed:",e);return false;}}
