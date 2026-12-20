@@ -6,8 +6,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "flameproxy-30d7f";
 const COLLECTION = "agentRequests";
-const AGENT_ID = process.env.AGENT_ID || `flamelearning-${os.hostname()}`;
-const WISP_PUBLIC_ADDRESS = process.env.WISP_PUBLIC_ADDRESS || "j1a4w9kh.free.tryportwarp.cc:443";
+const AGENT_ID = process.env.AGENT_ID || `astral-${os.hostname()}`;
+const WISP_PUBLIC_ADDRESS = process.env.WISP_PUBLIC_ADDRESS || "";
 
 function validateWispAddress(value) {
   const address = String(value || "").trim();
