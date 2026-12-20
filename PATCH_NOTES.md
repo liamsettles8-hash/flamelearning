@@ -1,5 +1,13 @@
 # Astral Patch Notes
 
+## December 19, 2026 — Firestore rules compatibility fix
+- Reworked the rules against every Firestore call in `public/app.js`, `public/firebase-init.js`, and the Node agent's Firestore usage.
+- Fixed the power-state release-completion write: the app does not send a fresh `updatedAt` in that final merge, so the rule now validates it when supplied and validates `releasedAt` when supplied.
+- Kept per-user profile ownership, bounded profile arrays, signed-in chat posting, public read-only site status/configuration, and verified-admin-only site controls.
+- Matched the agent task settings schema (`home`/`newtab`, `smoothLoading`, `compactTabs`) and kept client task updates disabled because the Node agent uses Firebase Admin SDK.
+- These rules are committed to GitHub but must still be published manually in the Firebase Console. The Rules Simulator should be used with the actual admin and user accounts before treating the rules as live-verified.
+
+
 ## December 19, 2026 — In-site patch notes popup
 - Added a changelog dialog that loads the repository's `PATCH_NOTES.md` on each page load.
 - The dialog can be closed with the close button, the “Got it” button, the backdrop, or Escape.
