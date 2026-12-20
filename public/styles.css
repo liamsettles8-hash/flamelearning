@@ -51,3 +51,5 @@ button{cursor:none}
 #browser .browserbar,#browser .tabs,#browser .viewport,#browser .status{margin-left:204px;width:calc(100% - 204px);box-sizing:border-box}
 #browser .settings{right:20px}
 @media(max-width:760px){.astral-sidebar{width:62px;padding:16px 7px}.sidebar-wordmark{padding:0 9px 16px}.sidebar-caption,.astral-sidebar button span,.sidebar-bottom{display:none!important}.astral-sidebar button{justify-content:center;padding:12px 4px;font-size:17px}#home{padding-left:62px}#home .hero,#home .quick-section{width:calc(100% - 28px)}#home .topbar{padding-left:14px}#browser .browserbar,#browser .tabs,#browser .viewport,#browser .status{margin-left:62px;width:calc(100% - 62px)}}
+
+.power-custom-hours{display:block;width:100%;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#101a31;color:#fff}.power-custom-hours:focus{outline:1px solid #8eaaff}
