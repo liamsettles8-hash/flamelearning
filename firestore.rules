@@ -15,8 +15,16 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
-    // Site-wide power state is readable so every visitor can honor the
-    // shutdown screen. Only the verified administrator may change it.
+    // Match the app's empty-string fallback when an auth provider has no email.
+    function emailMatchesAuth(email) {
+      return email is string
+        && email.size() <= 254
+        && (request.auth.token.email == null
+          ? email == ""
+          : email == request.auth.token.email);
+    }
+
+    // Public site state is readable; only the verified administrator can write it.
     match /siteControl/state {
       allow get: if true;
       allow list: if false;
@@ -41,6 +49,7 @@ service cloud.firestore {
         && (!("releaseStartedAtMs" in request.resource.data) || request.resource.data.releaseStartedAtMs is number)
         && (!("releaseDurationMs" in request.resource.data) || (
           request.resource.data.releaseDurationMs is number
+          && request.resource.data.releaseDurationMs >= 0
           && request.resource.data.releaseDurationMs <= 30000
         ))
         && (!("releaseStartedBy" in request.resource.data) || request.resource.data.releaseStartedBy == request.auth.uid)
@@ -48,7 +57,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // The public needs only the current access-window value; writes are admin-only.
+    // The public reads only the current temporary-access window.
     match /siteControl/accessWindow {
       allow get: if true;
       allow list: if false;
@@ -69,6 +78,7 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 40;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(["uid", "displayName", "text", "createdAt"])
+        && request.resource.data.keys().hasAll(["uid", "displayName", "text", "createdAt"])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 40
@@ -84,6 +94,7 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(["active", "text", "updatedBy", "updatedAt"])
+        && request.resource.data.keys().hasAll(["active", "text", "updatedBy", "updatedAt"])
         && request.resource.data.active is bool
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 500
@@ -92,13 +103,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Each signed-in user can maintain only their own presence record.
-    // The admin can query presence for the online-user panel.
+    // Users can write only their own presence record; admin queries are capped.
     match /presence/{uid} {
       allow create, update: if isOwnUser(uid)
         && request.resource.data.keys().hasOnly(["uid", "email", "displayName", "lastSeen"])
+        && request.resource.data.keys().hasAll(["uid", "email", "displayName", "lastSeen"])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
+        && emailMatchesAuth(request.resource.data.email)
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 80
         && request.resource.data.lastSeen == request.time;
@@ -113,6 +124,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(["uid", "email", "reason", "bannedAt"])
+        && request.resource.data.keys().hasAll(["uid", "email", "reason", "bannedAt"])
         && request.resource.data.uid == uid
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 254
@@ -122,8 +134,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Requests are created by the signed-in owner. The trusted Admin SDK agent
-    // processes them; clients cannot forge completion or alter results.
+    // Client creates a pending task; trusted agent owns all later updates.
     match /agentRequests/{requestId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
@@ -146,8 +157,7 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Astral profile sync. A user may access only users/{their Firebase UID}.
-    // No website cookies, passwords, OAuth credentials, or session tokens belong here.
+    // Astral profile only: no third-party passwords, cookies, or login sessions.
     match /users/{userId} {
       allow get: if isOwnUser(userId);
       allow list: if false;
@@ -158,7 +168,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           "email", "name", "bookmarks", "tabs", "customShortcuts", "settings", "updatedAt"
         ])
-        && request.resource.data.email == request.auth.token.email
+        && emailMatchesAuth(request.resource.data.email)
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 80
         && request.resource.data.bookmarks is list
@@ -171,6 +181,9 @@ service cloud.firestore {
         && request.resource.data.settings.keys().hasOnly([
           "proxy", "startup", "smoothLoading", "compactTabs"
         ])
+        && request.resource.data.settings.keys().hasAll([
+          "proxy", "startup", "smoothLoading", "compactTabs"
+        ])
         && request.resource.data.settings.proxy in ["libcurl", "epoxy"]
         && request.resource.data.settings.startup in ["home", "google"]
         && request.resource.data.settings.smoothLoading is bool
@@ -179,6 +192,6 @@ service cloud.firestore {
       allow delete: if isOwnUser(userId);
     }
 
-    // Explicitly deny all other collections/documents by default.
+    // All unmatched paths are denied by default.
   }
 }
