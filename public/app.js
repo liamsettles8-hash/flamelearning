@@ -425,7 +425,7 @@ function bootAuth() {
     }
     currentUser=user||null;
     if(user) guestMode=false;
-    isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
+    isAdmin=String(user?.email||"").toLowerCase()===ADMIN_EMAIL;
     window.__flameCloudTabsRestored=false; setUserUI(); updateAdminVisibility();
     if(user){
       if(await checkBan(user))return;
