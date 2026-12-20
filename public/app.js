@@ -217,7 +217,7 @@ let isAdmin=false,siteControlUnsub=null,presenceUnsub=null,banWatchUnsub=null,po
 let currentPowerState={poweredOff:false};
 let powerGateWasBlocked=false;
 function updateAdminVisibility(){document.querySelectorAll("#adminBtn").forEach(b=>b.classList.toggle("hidden",!isAdmin));if(!isAdmin)$("#adminPanel")?.classList.add("hidden");applyPowerGate();}
-function applyPowerGate(){const temporaryAccess=accessWindowUntilMs>Date.now();const blocked=!!currentPowerState.poweredOff&&!isAdmin&&!temporaryAccess;$("#powerScreen")?.classList.toggle("hidden",!blocked);if(blocked){$("#home")?.classList.add("hidden");$("#browser")?.classList.add("hidden");}else if(powerGateWasBlocked){showHome();}powerGateWasBlocked=blocked;if(blocked)startPowerTicker();else stopPowerTicker();}
+function applyPowerGate(){const temporaryAccess=accessWindowUntilMs>Date.now();const blocked=!!currentPowerState.poweredOff&&!temporaryAccess;$("#powerScreen")?.classList.toggle("hidden",!blocked);if(blocked){$("#home")?.classList.add("hidden");$("#browser")?.classList.add("hidden");}else if(powerGateWasBlocked){showHome();}powerGateWasBlocked=blocked;if(blocked)startPowerTicker();else stopPowerTicker();}
 function showPowerCodePanel(){
   if(!powerCodeModal){
     powerCodeModal=document.createElement("div");
