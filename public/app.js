@@ -157,7 +157,7 @@ function setUserUI() {
   const label = $("#accountLabel");
   if (label) label.textContent = currentUser ? (currentUser.displayName || currentUser.email) : guestMode ? "Guest session" : "Guest session";
   const signIn = $("#signInBtn");
-  if (signIn) signIn.classList.toggle("hidden", !!currentUser || guestMode);
+  if (signIn) signIn.classList.toggle("hidden", !!currentUser);
   const account = $("#accountBtn");
   if (account) account.title = currentUser ? "Account options" : "Guest session";
 }
@@ -316,11 +316,15 @@ function normalize(input) {
 function showHome() {
   home.classList.remove("hidden");
   browser.classList.add("hidden");
+  $("#sideHome")?.classList.add("active");
+  $("#sideBrowse")?.classList.remove("active");
 }
 
 function showBrowser() {
   home.classList.add("hidden");
   browser.classList.remove("hidden");
+  $("#sideBrowse")?.classList.add("active");
+  $("#sideHome")?.classList.remove("active");
 }
 
 function setStatus(text, loading = false) {
