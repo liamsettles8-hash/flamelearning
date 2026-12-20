@@ -1,5 +1,29 @@
 # Astral Patch Notes
 
+## December 19, 2026 — Firestore rules alignment for account sync
+
+### Cross-device Astral profile
+- Confirmed the profile writer's exact fields: `email`, `name`, `bookmarks`, `tabs`, `customShortcuts`, `settings`, and server-generated `updatedAt`.
+- Kept profile reads and writes restricted to the signed-in user's own `users/{uid}` document.
+- Kept the existing profile list-size limits and preference allowlist so live sync can save and restore Astral workspace data without opening arbitrary user documents.
+- Matched the app's empty-email fallback for auth providers that do not return an email, while still requiring a string and enforcing a maximum email length.
+- Preserved the exclusion of third-party website passwords, cookies, OAuth credentials, and login sessions.
+
+### Existing Firestore features checked
+- Power state: admin-only writes; supports the app's power-on, countdown, release-request, and release-completion fields.
+- Temporary access: admin-only grants/revocations using `activeUntilMs`, actor UID, and server timestamp.
+- Global chat: signed-in user creates messages; public reads remain capped at 40 queried messages; only admin can moderate.
+- Announcements: public single-document read; admin-only publish/clear writes.
+- Presence: users write only their own record; admin query capped at 100.
+- Bans: only admin can create, update, list, or delete; affected user can read their own ban document.
+- Agent requests: users can create only their own pending supported task; clients cannot alter agent results.
+- Wisp configuration: public single-document read only.
+
+### Security notes
+- Admin writes still require the configured admin email **and** Firebase's verified-email claim. Do not weaken this to public writes to silence permission errors.
+- These rules do not sync Google/YouTube sessions. Third-party login cookies and credentials remain outside Astral's database.
+- Publish the rules in Firebase Console → Firestore Database → Rules; a GitHub commit alone does not change the live Firebase rules.
+
 ## December 19, 2026 — Public launch, Playit.gg, profile sync, and Firestore security
 
 ### Connection
@@ -28,7 +52,6 @@
 - Firebase encryption at rest and HTTPS protect stored data and transport, but are not end-to-end/zero-knowledge encryption. Firebase project administrators and authorized server-side code can still access data according to their permissions.
 - Do not store third-party website credentials or session cookies in Astral's Firestore profile. Users should sign in to services such as Google/YouTube through those services on each device.
 - Firestore rules in this repository must still be published in Firebase Console (Firestore Database → Rules) for the live database to enforce this update.
-
 
 ## December 19, 2026 — Live cross-device profile sync
 
