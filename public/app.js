@@ -154,9 +154,12 @@ async function restoreCloudData() {
   } catch (e) { handleFirestoreError(e); console.warn("[Astral] restore failed", e); }
 }
 function setUserUI() {
-  const btn = $("#accountBtn");
-  if (!btn) return;
-  btn.textContent = currentUser ? `👤 ${currentUser.displayName || currentUser.email}` : guestMode ? "👤 Guest" : "Sign in";
+  const label = $("#accountLabel");
+  if (label) label.textContent = currentUser ? (currentUser.displayName || currentUser.email) : guestMode ? "Guest session" : "Guest session";
+  const signIn = $("#signInBtn");
+  if (signIn) signIn.classList.toggle("hidden", !!currentUser || guestMode);
+  const account = $("#accountBtn");
+  if (account) account.title = currentUser ? "Account options" : "Guest session";
 }
 function openAuth() { $("#authModal").classList.remove("hidden"); $("#authError").textContent = ""; $("#authNameWrap").classList.toggle("hidden", authMode === "login"); $("#authTitle").textContent = authMode === "login" ? "Sign in to Astral" : "Create your Astral account"; }
 function closeAuth() { $("#authModal").classList.add("hidden"); }
@@ -676,9 +679,28 @@ $("#powerOffBtn")?.addEventListener("click",powerOffSite);
 $("#releaseVersionBtn")?.addEventListener("click",releaseSiteVersion);
 
 renderQuick();
+renderCustomShortcuts();
 showHome();
+setUserUI();
 
-$("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());
+// Lightweight starfield: one canvas, one animation loop, no external assets.
+(function initAstralSky(){
+  const canvas=$("#starfield"),cursor=$("#astralCursor"); if(!canvas)return;
+  const ctx=canvas.getContext("2d"); let w=0,h=0,stars=[],pointer={x:-1000,y:-1000},raf=0;
+  const resize=()=>{const dpr=Math.min(window.devicePixelRatio||1,1.6);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(115,Math.floor(w*h/9500))},()=>({x:Math.random()*w,y:Math.random()*h,r:.5+Math.random()*1.2,a:.25+Math.random()*.65,p:Math.random()*6.28}));};
+  const move=e=>{pointer.x=e.clientX;pointer.y=e.clientY;if(cursor){cursor.style.left=pointer.x+"px";cursor.style.top=pointer.y+"px";}};
+  const draw=()=>{ctx.clearRect(0,0,w,h);for(let i=0;i<stars.length;i++){const s=stars[i];s.p+=.008;const alpha=s.a*(.72+.28*Math.sin(s.p));ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(205,211,255,"+alpha+")";ctx.fill();const dx=s.x-pointer.x,dy=s.y-pointer.y,dist=Math.hypot(dx,dy);if(dist<145){ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(pointer.x,pointer.y);ctx.strokeStyle="rgba(145,157,255,"+((1-dist/145)*.32)+")";ctx.lineWidth=.7;ctx.stroke();}}raf=requestAnimationFrame(draw);};
+  addEventListener("resize",resize,{passive:true});addEventListener("pointermove",move,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!raf)draw();});resize();draw();
+})();
+
+$("#accountBtn")?.addEventListener("click", () => $("#accountMenu").classList.toggle("hidden"));
+$("#signInBtn")?.addEventListener("click", openAuth);
+$("#sideHome")?.addEventListener("click", () => { showHome(); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideHome")?.classList.add("active"); });
+$("#brandHome")?.addEventListener("click", e => { e.preventDefault(); showHome(); });
+$("#sideBrowse")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowse")?.classList.add("active"); });
+$("#sideShortcuts")?.addEventListener("click", () => { showHome(); $("#shortcutSection")?.scrollIntoView({behavior:"smooth"}); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideShortcuts")?.classList.add("active"); });
+$("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); toggleSettings(true); });
+$("#addShortcutFocus")?.addEventListener("click", () => { $("#shortcutName")?.focus(); $("#shortcutForm")?.scrollIntoView({behavior:"smooth"}); });
 $("#guestBtn")?.addEventListener("click", continueAsGuest);
 $("#authClose")?.addEventListener("click", closeAuth);
 $("#authForm")?.addEventListener("submit", submitAuth);
