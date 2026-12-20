@@ -317,13 +317,13 @@ function showHome() {
   home.classList.remove("hidden");
   browser.classList.add("hidden");
   $("#sideHome")?.classList.add("active");
-  $("#sideBrowserr")?.classList.remove("active");
+  $("#sideBrowser")?.classList.remove("active");
 }
 
 function showBrowser() {
   home.classList.add("hidden");
   browser.classList.remove("hidden");
-  $("#sideBrowserr")?.classList.add("active");
+  $("#sideBrowser")?.classList.add("active");
   $("#sideHome")?.classList.remove("active");
 }
 
@@ -691,7 +691,7 @@ setUserUI();
 $("#accountBtn")?.addEventListener("click", () => currentUser ? $("#accountMenu").classList.toggle("hidden") : openAuth());
 $("#sideHome")?.addEventListener("click", () => { showHome(); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideHome")?.classList.add("active"); });
 $("#sideNav .brand")?.addEventListener("click", e => { e.preventDefault(); showHome(); });
-$("#sideBrowserr")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowser")?.classList.add("active"); });
+$("#sideBrowser")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowser")?.classList.add("active"); });
 $("#sideShortcuts")?.addEventListener("click", () => { showHome(); $("#shortcutsSection")?.scrollIntoView({behavior:"smooth"}); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideShortcuts")?.classList.add("active"); });
 $("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) showBrowser(); toggleSettings(true); });
 
