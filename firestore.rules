@@ -7,11 +7,10 @@ service cloud.firestore {
     }
 
     // Keep admin writes server-authorized by the Firebase ID token.
-    // The admin must sign in with this exact, verified email address.
+    // The admin must sign in with this exact email address.
     function isAdmin() {
       return signedIn()
-        && request.auth.token.email == "axl122yt@gmail.com"
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email == "axl122yt@gmail.com";
     }
 
     function owns(uid) {
@@ -117,7 +116,7 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // One public announcement document; only the verified admin can change it.
+    // One public announcement document; only the configured admin can change it.
     match /siteContent/announcement {
       allow get: if true;
       allow list: if false;
