@@ -668,6 +668,8 @@ loadSettingsUI();
 document.querySelectorAll("#adminBtn").forEach(b=>b.addEventListener("click",openAdminPanel));
 $("#adminClose")?.addEventListener("click",()=>$("#adminPanel")?.classList.add("hidden"));
 $("#powerOffBtn")?.addEventListener("click",powerOffSite);
+$("#powerDuration")?.addEventListener("change",()=>$("#customPowerHours")?.classList.toggle("hidden",$("#powerDuration").value!=="custom"));
+
 $("#releaseVersionBtn")?.addEventListener("click",releaseSiteVersion);
 
 renderQuick();
