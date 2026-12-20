@@ -317,13 +317,13 @@ function showHome() {
   home.classList.remove("hidden");
   browser.classList.add("hidden");
   $("#sideHome")?.classList.add("active");
-  $("#sideBrowser")?.classList.remove("active");
+  $("#sideBrowserr")?.classList.remove("active");
 }
 
 function showBrowser() {
   home.classList.add("hidden");
   browser.classList.remove("hidden");
-  $("#sideBrowser")?.classList.add("active");
+  $("#sideBrowserr")?.classList.add("active");
   $("#sideHome")?.classList.remove("active");
 }
 
@@ -669,6 +669,7 @@ document.querySelectorAll("#adminBtn").forEach(b=>b.addEventListener("click",ope
 $("#adminClose")?.addEventListener("click",()=>$("#adminPanel")?.classList.add("hidden"));
 $("#powerOffBtn")?.addEventListener("click",powerOffSite);
 $("#powerDuration")?.addEventListener("change",()=>$("#customPowerHours")?.classList.toggle("hidden",$("#powerDuration").value!=="custom"));
+if($("#powerDuration")){const saved=String(POWER_WINDOW_MS),hasPreset=[...$("#powerDuration").options].some(o=>o.value===saved);$("#powerDuration").value=hasPreset?saved:"custom";if($("#customPowerHours")){$("#customPowerHours").value=String(Math.round(POWER_WINDOW_MS/3600000));$("#customPowerHours").classList.toggle("hidden",hasPreset);}}
 
 $("#releaseVersionBtn")?.addEventListener("click",releaseSiteVersion);
 
@@ -691,9 +692,9 @@ $("#accountBtn")?.addEventListener("click", () => $("#accountMenu").classList.to
 $("#signInBtn")?.addEventListener("click", openAuth);
 $("#sideHome")?.addEventListener("click", () => { showHome(); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideHome")?.classList.add("active"); });
 $("#brandHome")?.addEventListener("click", e => { e.preventDefault(); showHome(); });
-$("#sideBrowser")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowse")?.classList.add("active"); });
+$("#sideBrowserr")?.addEventListener("click", () => { openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideBrowser")?.classList.add("active"); });
 $("#sideShortcuts")?.addEventListener("click", () => { showHome(); $("#shortcutsSection")?.scrollIntoView({behavior:"smooth"}); document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active")); $("#sideShortcuts")?.classList.add("active"); });
-$("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) openBrowser(tabs[activeTab]?.url || "https://www.google.com/"); toggleSettings(true); });
+$("#sideSettings")?.addEventListener("click", () => { if(browser.classList.contains("hidden")) showBrowser(); toggleSettings(true); });
 
 $("#guestBtn")?.addEventListener("click", continueAsGuest);
 $("#authClose")?.addEventListener("click", closeAuth);
