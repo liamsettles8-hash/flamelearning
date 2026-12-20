@@ -125,7 +125,12 @@ async function api(path, options = {}) {
   return data;
 }
 
-function localBookmarks() { try { return JSON.parse(localStorage.getItem("bookmarks") || "[]"); } catch { return []; } }
+function localBookmarks() {
+  try {
+    const value = JSON.parse(localStorage.getItem("bookmarks") || "[]");
+    return Array.isArray(value) ? value.slice(0, 1000) : [];
+  } catch { return []; }
+}
 function saveLocalBookmarks(v) { localStorage.setItem("bookmarks", JSON.stringify(v)); }
 function clearLocalProfileForAccountSwitch() {
   for (const tab of tabs) {
@@ -151,7 +156,7 @@ async function saveCloud() {
   if (!f?.auth?.currentUser || guestMode) return;
   try {
     await f.firestore.setDoc(f.firestore.doc(f.db, "users", f.auth.currentUser.uid), {
-      email: f.auth.currentUser.email || "", name: f.auth.currentUser.displayName || "", bookmarks: localBookmarks(), tabs: collectTabs(), customShortcuts: readCustomShortcuts(), settings: prefs(), updatedAt: f.firestore.serverTimestamp()
+      email: String(f.auth.currentUser.email || "").slice(0, 254), name: String(f.auth.currentUser.displayName || "").slice(0, 200), bookmarks: localBookmarks(), tabs: collectTabs(), customShortcuts: readCustomShortcuts(), settings: prefs(), updatedAt: f.firestore.serverTimestamp()
     }, { merge: true });
   } catch (e) { handleFirestoreError(e); console.warn("[Astral] sync failed", e); }
 }
@@ -282,7 +287,12 @@ async function setupGoogle() {
 
 
 const ADMIN_EMAIL="axl122yt@gmail.com";
-let POWER_WINDOW_MS=Number(localStorage.getItem("astral_power_duration")||172800000);
+let POWER_WINDOW_MS = (() => {
+  const stored = Number(localStorage.getItem("astral_power_duration") || 172800000);
+  return Number.isSafeInteger(stored) && stored >= 1000 && stored <= 2592000000
+    ? stored
+    : 172800000;
+})();
 let accessWindowUntilMs=0;
 let isAdmin=false,siteControlUnsub=null,presenceUnsub=null,banWatchUnsub=null,powerTicker=null,presenceTicker=null,accessWindowUnsub=null,globalChatUnsub=null,announcementUnsub=null,releaseFinalizeTimer=null,blackHoleFrame=null;
 
@@ -342,7 +352,7 @@ async function watchSiteControl(){
 }
 function updatePowerAdminUI(){applyPowerGate();const ready=currentPowerState.poweredOff&&Date.now()>=Number(currentPowerState.releaseAtMs||Infinity);const b=$("#releaseVersionBtn");b?.classList.toggle("hidden",!isAdmin||!ready);if(b)b.textContent=currentPowerState.releaseRequested?"Release animation running…":"Release • 10-second sequence";const el=$("#powerAdminStatus");if(el)el.textContent=currentPowerState.poweredOff?(ready?"Processing complete. Release is ready.":"Site is powered off; processing is underway."):"Site is online.";updateAccessAdminUI();}
 function scheduleReleaseCompletion(){if(!isAdmin||!currentPowerState.releaseRequested||releaseFinalizeTimer)return;const st=Number(currentPowerState.releaseStartedAtMs||Date.now()),dur=Number(currentPowerState.releaseDurationMs||10000),wait=Math.max(0,st+dur-Date.now());releaseFinalizeTimer=setTimeout(async()=>{releaseFinalizeTimer=null;if(!isAdmin||!currentPowerState.releaseRequested)return;const f=firebase(),u=f?.auth?.currentUser;if(!f||!u)return;try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:false,releaseRequested:false,releasedAt:f.firestore.serverTimestamp(),releasedBy:u.uid},{merge:true});}catch(e){console.error("[Astral] release finalization failed:",e);alert("Release could not finish: "+(e?.message||e));}},wait);}
-async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:u.email||"",displayName:u.displayName||"",lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[Astral] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
+async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:String(u.email||"").slice(0,254),displayName:String(u.displayName||"").slice(0,200),lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[Astral] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
 function watchOnlineUsers(){const f=firebase();if(!isAdmin||!f)return;if(presenceUnsub)presenceUnsub();const q=f.firestore.query(f.firestore.collection(f.db,"presence"),f.firestore.orderBy("lastSeen","desc"),f.firestore.limit(100));presenceUnsub=f.firestore.onSnapshot(q,snap=>{const online=snap.docs.map(d=>d.data()).filter(u=>Date.now()-(u.lastSeen?.toMillis?.()||0)<90000);$("#onlineCount").textContent=online.length;const list=$("#onlineUsers");list.innerHTML=online.length?online.map(u=>`<div class="admin-user"><div><b>${escapeHtml(u.displayName||u.email||"Signed-in user")}</b><small>${escapeHtml(u.email||u.uid)}</small></div><button data-ban-uid="${escapeHtml(u.uid)}" data-ban-email="${escapeHtml(u.email||"")}">Ban</button></div>`).join(""):"<p>No recently active signed-in users.</p>";list.querySelectorAll("[data-ban-uid]").forEach(b=>b.addEventListener("click",()=>{const uid=b.dataset.banUid,email=b.dataset.banEmail;if(!uid||uid===f.auth.currentUser?.uid||!confirm(`Ban ${email||uid} from Astral?`))return;f.firestore.setDoc(f.firestore.doc(f.db,"bannedUsers",uid),{uid,email,reason:"Blocked by site administrator",bannedAt:f.firestore.serverTimestamp()}).then(()=>{b.textContent="Banned";b.disabled=true;}).catch(e=>alert("Ban failed: "+e.message));}));},e=>console.error("[Astral] online list failed:",e));}
 function openAdminPanel(){if(!isAdmin)return;const panel=$("#adminPanel");if(panel){document.body.appendChild(panel);panel.style.zIndex="2147483647";panel.classList.remove("hidden");}watchOnlineUsers();updatePowerAdminUI();}
 async function powerOffSite(){
@@ -569,9 +579,11 @@ const defaultPrefs = {
 };
 
 function prefs() {
+  const proxy = localStorage.getItem("proxy");
+  const startup = localStorage.getItem("startup");
   return {
-    proxy: localStorage.getItem("proxy") || defaultPrefs.proxy,
-    startup: localStorage.getItem("startup") || defaultPrefs.startup,
+    proxy: proxy === "epoxy" ? "epoxy" : defaultPrefs.proxy,
+    startup: startup === "google" ? "google" : defaultPrefs.startup,
     smoothLoading: localStorage.getItem("smoothLoading") !== "false",
     compactTabs: localStorage.getItem("compactTabs") === "true"
   };
