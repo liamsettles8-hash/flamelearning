@@ -1,34 +1,25 @@
-# FlameLearning Firebase Agent
+# Astral remote agent
 
-This Node.js worker publishes the shared Wisp endpoint to Firestore and watches the `agentRequests` collection for approved tasks.
+The optional Node.js worker connects Astral's Firebase project to a separately hosted Wisp transport and processes the small, allowlisted agent tasks used by the admin and settings UI.
 
-## Setup
+## Current status
+
+The browser still needs a Wisp-compatible WebSocket endpoint for Scramjet. The previous configuration used a tunnel hosted from a personal computer. That is intentionally not the long-term Astral setup: the replacement endpoint must run on an always-on host so visitors can use Astral while the PC is off.
+
+Do not point the browser at localhost or a private LAN address. Do not put service-account keys, private tokens, or other secrets in the public website.
+
+## Agent setup
 
 1. Install Node.js 20 or newer.
 2. In Firebase Console, open Project settings → Service accounts and generate a Firebase Admin SDK service-account key.
 3. Save the downloaded JSON beside `agent.js` as `serviceAccount.json`.
 4. Copy `.env.example` to `.env`.
-5. Confirm `WISP_PUBLIC_ADDRESS` is the public tunnel address in host:port format (no protocol or path) for the running Wisp tunnel. The current configured value is `j1a4w9kh.free.tryportwarp.cc:443`.
-6. Run:
+5. Set `WISP_PUBLIC_ADDRESS` to the public host and port of the always-on Wisp server.
+6. Run `npm install` and then `npm start`.
 
-```bash
-npm install
-npm start
-```
+Keep `.env` and `serviceAccount.json` private. Never upload either to GitHub. If a key is exposed, revoke it and create a new one.
 
-When the agent starts, it writes `publicConfig/wisp` in Firestore. The website reads that host:port value and constructs the secure Wisp WebSocket URL (`wss://host:port/wisp/`) at runtime, so all visitors use the same endpoint. The agent does not publish `localhost:3000`; that address is only local to the host PC.
-
-## Firestore rules
-
-Publish the repository's `firestore.rules` in Firebase Console → Firestore Database → Rules. The rules allow visitors to read only the shared Wisp config document; browser clients cannot create or edit it. The Firebase Admin SDK agent publishes it using the service-account credential.
-
-## Security
-
-Keep `.env` and `serviceAccount.json` private. Never upload either to GitHub or share the service-account key. If a key is exposed, revoke it in Firebase Console and create a new one.
-
-## Supported Firestore request types
+## Supported tasks
 
 - `refresh_status`: returns basic Node host/runtime status.
-- `sync_preferences`: validates the allowlisted `startup`, `smoothLoading`, and `compactTabs` settings. It does not execute system commands or change machine settings.
-
-The agent marks requests `processing`, then `completed` with a `result`, or `error` with an error message.
+- `sync_preferences`: validates the allowlisted startup and display preferences. It does not execute arbitrary system commands.
