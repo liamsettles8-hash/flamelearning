@@ -28,3 +28,19 @@
 - Firebase encryption at rest and HTTPS protect stored data and transport, but are not end-to-end/zero-knowledge encryption. Firebase project administrators and authorized server-side code can still access data according to their permissions.
 - Do not store third-party website credentials or session cookies in Astral's Firestore profile. Users should sign in to services such as Google/YouTube through those services on each device.
 - Firestore rules in this repository must still be published in Firebase Console (Firestore Database → Rules) for the live database to enforce this update.
+
+
+## December 19, 2026 — Live cross-device profile sync
+
+### Account sync
+- Google Sign-In remains available as an Astral authentication option; signing in with the same Google identity on another device opens the same Firebase UID-backed Astral profile.
+- Added a live Firestore listener for the signed-in user's Astral profile so bookmarks, custom shortcuts, and preferences update when changed on another device.
+- Tabs from the cloud profile are queued until the browser runtime is ready, then restored without duplicating tabs already open.
+- New signed-in profiles are initialized in Firestore so later devices have a profile to restore.
+- The listener is detached and pending sync writes are cancelled when the signed-in account changes or signs out.
+
+### Authentication and third-party accounts
+- Google Sign-In authenticates the user to Astral. It does not automatically create a YouTube login session or grant YouTube API access; Google controls YouTube's own sign-in and MFA prompts.
+- Real MFA enforcement and recovery codes are not enabled by this code change. Firebase's built-in MFA requires upgrading the project to Firebase Authentication with Identity Platform and enabling a supported factor. Do not treat an email-verification flag or a client-side backup-code screen as MFA.
+- Secure one-time backup-code issuance, hashed storage, single-use consumption, and recovery enforcement still require a trusted backend or a supported Identity Platform flow. The current static client and Spark setup cannot safely enforce that by itself.
+- Third-party website passwords, cookies, OAuth access tokens, refresh tokens, and login sessions remain excluded from Astral cloud sync.
