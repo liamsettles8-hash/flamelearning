@@ -608,17 +608,31 @@ function closeTab(index) {
   scheduleSync();
 }
 
+let navigationBootPromise = null;
+let pendingNavigation = null;
+
 function openBrowser(url) {
   showBrowser();
   const target = normalize(url);
-  if (!controller) {
-    bootScramjet().then(() => createTab(target)).catch(err => {
-      console.error(err);
-      setStatus(`Proxy startup failed: ${err.message}`);
-    });
-  } else {
+  if (controller) {
     createTab(target);
+    return;
   }
+  pendingNavigation = target;
+  if (navigationBootPromise) return;
+  navigationBootPromise = bootScramjet()
+    .then(() => {
+      const destination = pendingNavigation;
+      pendingNavigation = null;
+      if (destination) createTab(destination);
+    })
+    .catch(err => {
+      console.error("[Astral] Browser startup failed:", err);
+      const destination = pendingNavigation;
+      pendingNavigation = null;
+      if (destination) setStatus("Browser startup failed: " + err.message);
+    })
+    .finally(() => { navigationBootPromise = null; });
 }
 
 $("#homeForm").addEventListener("submit", e => {
