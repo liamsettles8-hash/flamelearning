@@ -12,10 +12,29 @@ service cloud.firestore {
       allow create, update: if isAdmin() && docId == "state";
       allow delete: if isAdmin();
     }
-    // Publicly readable temporary access window; only the Cloud Function writes it.
+    // Publicly readable global access window; only the verified administrator writes it.
     match /siteControl/accessWindow {
       allow get: if true;
-      allow list, create, update, delete: if false;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
+    }
+    match /globalChat/{messageId} {
+      allow get, list: if true;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(["uid","displayName","text","createdAt"]);
+      allow update, delete: if isAdmin();
+    }
+    match /siteContent/announcement {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
     }
     match /accessAttempts/{attemptId} {
       allow read, write: if false;
