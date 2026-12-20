@@ -1,6 +1,7 @@
 # Astral Patch Notes
 
 ## December 19, 2026 — Firestore rules compatibility fix
+- Kept timestamp checks explicit for each field so the rules use straightforward, statically named Firestore map accesses.
 - Reworked the rules against every Firestore call in `public/app.js`, `public/firebase-init.js`, and the Node agent's Firestore usage.
 - Fixed the power-state release-completion write: the app does not send a fresh `updatedAt` in that final merge, so the rule now validates it when supplied and validates `releasedAt` when supplied.
 - Kept per-user profile ownership, bounded profile arrays, signed-in chat posting, public read-only site status/configuration, and verified-admin-only site controls.
