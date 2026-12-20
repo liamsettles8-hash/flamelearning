@@ -21,7 +21,7 @@ let controller;
 let tabs = [];
 let activeTab = -1;
 
-// ---------- FlameLearning Firebase account + Firestore queue ----------
+// ---------- Astral Firebase account + Firestore queue ----------
 let currentUser = null;
 let guestMode = false;
 let syncTimer = null;
@@ -43,7 +43,7 @@ function showQuotaPopup() {
     modal = document.createElement("div");
     modal.id = "quotaPopup";
     modal.className = "modal";
-    modal.innerHTML = `<div class="auth-card quota-card"><button class="auth-close" id="quotaClose">×</button><h2>Firestore quota ran out</h2><p>Firestore quota is the daily amount of database reads, writes, and other operations Firebase allows for your project. The project has reached its available quota, so FlameLearning cannot complete Firestore requests right now.</p><p><b>Dev note:</b> this resets every day — too bad for the other peeps not getting time :sob:</p><button class="auth-submit" id="quotaOk">OK</button></div>`;
+    modal.innerHTML = `<div class="auth-card quota-card"><button class="auth-close" id="quotaClose">×</button><h2>Firestore quota ran out</h2><p>Firestore quota is the daily amount of database reads, writes, and other operations Firebase allows for your project. The project has reached its available quota, so Astral cannot complete Firestore requests right now.</p><p><b>Dev note:</b> this resets every day — too bad for the other peeps not getting time :sob:</p><button class="auth-submit" id="quotaOk">OK</button></div>`;
     document.body.appendChild(modal);
     const close = () => { modal.classList.add("hidden"); quotaPopupShown = false; };
     modal.querySelector("#quotaClose").onclick = close;
@@ -134,7 +134,7 @@ async function saveCloud() {
     await f.firestore.setDoc(f.firestore.doc(f.db, "users", f.auth.currentUser.uid), {
       email: f.auth.currentUser.email || "", name: f.auth.currentUser.displayName || "", bookmarks: localBookmarks(), tabs: collectTabs(), customShortcuts: readCustomShortcuts(), settings: prefs(), updatedAt: f.firestore.serverTimestamp()
     }, { merge: true });
-  } catch (e) { handleFirestoreError(e); console.warn("[FlameLearning] sync failed", e); }
+  } catch (e) { handleFirestoreError(e); console.warn("[Astral] sync failed", e); }
 }
 function scheduleSync() { if (!currentUser || guestMode) return; clearTimeout(syncTimer); syncTimer = setTimeout(saveCloud, 500); }
 async function restoreCloudData() {
@@ -151,14 +151,14 @@ async function restoreCloudData() {
       window.__flameCloudTabsRestored = true;
       for (const t of data.tabs) if (t?.url) createTab(normalize(t.url));
     }
-  } catch (e) { handleFirestoreError(e); console.warn("[FlameLearning] restore failed", e); }
+  } catch (e) { handleFirestoreError(e); console.warn("[Astral] restore failed", e); }
 }
 function setUserUI() {
   const btn = $("#accountBtn");
   if (!btn) return;
   btn.textContent = currentUser ? `👤 ${currentUser.displayName || currentUser.email}` : guestMode ? "👤 Guest" : "Sign in";
 }
-function openAuth() { $("#authModal").classList.remove("hidden"); $("#authError").textContent = ""; $("#authNameWrap").classList.toggle("hidden", authMode === "login"); $("#authTitle").textContent = authMode === "login" ? "Sign in to FlameLearning" : "Create your FlameLearning account"; }
+function openAuth() { $("#authModal").classList.remove("hidden"); $("#authError").textContent = ""; $("#authNameWrap").classList.toggle("hidden", authMode === "login"); $("#authTitle").textContent = authMode === "login" ? "Sign in to Astral" : "Create your Astral account"; }
 function closeAuth() { $("#authModal").classList.add("hidden"); }
 function setAuthMode(mode) { authMode = mode; openAuth(); }
 async function submitAuth(e) {
@@ -170,7 +170,7 @@ async function signOut() { try { await firebase().signOut(); } catch(e) { consol
 
 async function continueAsGuest() {
   const accepted = window.confirm(
-    "Continue as Guest? Your data will not be saved to your FlameBrowser account or synced across devices. Some settings and activity may remain in this browser."
+    "Continue as Guest? Your data will not be saved to your Astral account or synced across devices. Some settings and activity may remain in this browser."
   );
   if (!accepted) return;
 
@@ -203,9 +203,9 @@ async function setupGoogle() {
 
 
 const ADMIN_EMAIL="axl122yt@gmail.com";
-const POWER_WINDOW_MS=172800000;
+let POWER_WINDOW_MS=Number(localStorage.getItem('astral_power_duration')||172800000);
 const TEMP_ACCESS_CODE="97809780";
-const TEMP_ACCESS_STORAGE_KEY="flame_temp_access_until";
+const TEMP_ACCESS_STORAGE_KEY="astral_temp_access_until";
 let accessWindowUntilMs=Number(localStorage.getItem(TEMP_ACCESS_STORAGE_KEY)||0);
 if(accessWindowUntilMs<=Date.now()){accessWindowUntilMs=0;localStorage.removeItem(TEMP_ACCESS_STORAGE_KEY);}
 let powerCodeModal=null;
@@ -260,15 +260,15 @@ function setupPowerScreenAccess(){
 }
 function startPowerTicker(){if(powerTicker)return;const tick=()=>{const end=Number(currentPowerState.releaseAtMs||Date.now()+POWER_WINDOW_MS),left=Math.max(0,end-Date.now()),progress=Math.min(1,Math.max(0,(POWER_WINDOW_MS-left)/POWER_WINDOW_MS));const d=18+progress*Math.min(innerWidth,innerHeight)*.68;const dot=$("#powerDot");if(dot){dot.style.width=d+"px";dot.style.height=d+"px";}const days=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);const t=$("#powerTimer");if(t)t.textContent=left?`Processing power • ${days}d ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:"Processing complete • awaiting release";};tick();powerTicker=setInterval(tick,1000);}
 function stopPowerTicker(){if(powerTicker)clearInterval(powerTicker);powerTicker=null;}
-function watchSiteControl(){const f=firebase();if(!f?.db)return;if(siteControlUnsub)siteControlUnsub();if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);siteControlUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"siteControl","state"),snap=>{currentPowerState=snap.exists()?snap.data():{poweredOff:false};applyPowerGate();updatePowerAdminUI();},e=>console.error("[FlameBrowser] site control listener failed:",e));}
+function watchSiteControl(){const f=firebase();if(!f?.db)return;if(siteControlUnsub)siteControlUnsub();if(!window.__adminPowerTicker)window.__adminPowerTicker=setInterval(updatePowerAdminUI,1000);siteControlUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"siteControl","state"),snap=>{currentPowerState=snap.exists()?snap.data():{poweredOff:false};applyPowerGate();updatePowerAdminUI();},e=>console.error("[Astral] site control listener failed:",e));}
 function updatePowerAdminUI(){applyPowerGate();const ready=currentPowerState.poweredOff&&Date.now()>=Number(currentPowerState.releaseAtMs||Infinity);$("#releaseVersionBtn")?.classList.toggle("hidden",!isAdmin||!ready);const el=$("#powerAdminStatus");if(el)el.textContent=currentPowerState.poweredOff?(ready?"Processing complete. Release is ready.":"Site is powered off; processing is underway."):"Site is online.";}
-async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:u.email||"",displayName:u.displayName||"",lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[FlameBrowser] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
-function watchOnlineUsers(){const f=firebase();if(!isAdmin||!f)return;if(presenceUnsub)presenceUnsub();const q=f.firestore.query(f.firestore.collection(f.db,"presence"),f.firestore.orderBy("lastSeen","desc"),f.firestore.limit(100));presenceUnsub=f.firestore.onSnapshot(q,snap=>{const online=snap.docs.map(d=>d.data()).filter(u=>Date.now()-(u.lastSeen?.toMillis?.()||0)<90000);$("#onlineCount").textContent=online.length;const list=$("#onlineUsers");list.innerHTML=online.length?online.map(u=>`<div class="admin-user"><div><b>${escapeHtml(u.displayName||u.email||"Signed-in user")}</b><small>${escapeHtml(u.email||u.uid)}</small></div><button data-ban-uid="${escapeHtml(u.uid)}" data-ban-email="${escapeHtml(u.email||"")}">Ban</button></div>`).join(""):"<p>No recently active signed-in users.</p>";list.querySelectorAll("[data-ban-uid]").forEach(b=>b.addEventListener("click",()=>{const uid=b.dataset.banUid,email=b.dataset.banEmail;if(!uid||uid===f.auth.currentUser?.uid||!confirm(`Ban ${email||uid} from FlameBrowser?`))return;f.firestore.setDoc(f.firestore.doc(f.db,"bannedUsers",uid),{uid,email,reason:"Blocked by site administrator",bannedAt:f.firestore.serverTimestamp()}).then(()=>{b.textContent="Banned";b.disabled=true;}).catch(e=>alert("Ban failed: "+e.message));}));},e=>console.error("[FlameBrowser] online list failed:",e));}
+async function startPresence(){const f=firebase(),u=f?.auth?.currentUser;if(!u)return;const ref=f.firestore.doc(f.db,"presence",u.uid);const beat=()=>f.firestore.setDoc(ref,{uid:u.uid,email:u.email||"",displayName:u.displayName||"",lastSeen:f.firestore.serverTimestamp()},{merge:true}).catch(e=>console.warn("[Astral] presence update failed:",e));await beat();if(presenceTicker)clearInterval(presenceTicker);presenceTicker=setInterval(beat,30000);}
+function watchOnlineUsers(){const f=firebase();if(!isAdmin||!f)return;if(presenceUnsub)presenceUnsub();const q=f.firestore.query(f.firestore.collection(f.db,"presence"),f.firestore.orderBy("lastSeen","desc"),f.firestore.limit(100));presenceUnsub=f.firestore.onSnapshot(q,snap=>{const online=snap.docs.map(d=>d.data()).filter(u=>Date.now()-(u.lastSeen?.toMillis?.()||0)<90000);$("#onlineCount").textContent=online.length;const list=$("#onlineUsers");list.innerHTML=online.length?online.map(u=>`<div class="admin-user"><div><b>${escapeHtml(u.displayName||u.email||"Signed-in user")}</b><small>${escapeHtml(u.email||u.uid)}</small></div><button data-ban-uid="${escapeHtml(u.uid)}" data-ban-email="${escapeHtml(u.email||"")}">Ban</button></div>`).join(""):"<p>No recently active signed-in users.</p>";list.querySelectorAll("[data-ban-uid]").forEach(b=>b.addEventListener("click",()=>{const uid=b.dataset.banUid,email=b.dataset.banEmail;if(!uid||uid===f.auth.currentUser?.uid||!confirm(`Ban ${email||uid} from Astral?`))return;f.firestore.setDoc(f.firestore.doc(f.db,"bannedUsers",uid),{uid,email,reason:"Blocked by site administrator",bannedAt:f.firestore.serverTimestamp()}).then(()=>{b.textContent="Banned";b.disabled=true;}).catch(e=>alert("Ban failed: "+e.message));}));},e=>console.error("[Astral] online list failed:",e));}
 function openAdminPanel(){if(!isAdmin)return;$("#adminPanel").classList.remove("hidden");watchOnlineUsers();updatePowerAdminUI();}
-async function powerOffSite(){if(!isAdmin)return;const b=$("#powerOffBtn");if(b.dataset.armed!=="true"){b.dataset.armed="true";b.textContent="Click again to confirm power off";setTimeout(()=>{if(b.dataset.armed==="true"){b.dataset.armed="false";b.textContent="Power off site";}},5000);return;}b.dataset.armed="false";b.textContent="Power off site";const now=Date.now(),f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:true,startedAtMs:now,releaseAtMs:now+POWER_WINDOW_MS,startedBy:f.auth.currentUser.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Could not power off site: "+e.message);}}
+async function powerOffSite(){if(!isAdmin)return;const selected=Number($("#powerDuration")?.value||POWER_WINDOW_MS);if(Number.isFinite(selected)&&selected>0){POWER_WINDOW_MS=selected;localStorage.setItem("astral_power_duration",String(selected));}const b=$("#powerOffBtn");if(b.dataset.armed!=="true"){b.dataset.armed="true";b.textContent="Click again to confirm power off";setTimeout(()=>{if(b.dataset.armed==="true"){b.dataset.armed="false";b.textContent="Power off site";}},5000);return;}b.dataset.armed="false";b.textContent="Power off site";const now=Date.now(),f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:true,startedAtMs:now,releaseAtMs:now+POWER_WINDOW_MS,startedBy:f.auth.currentUser.uid,updatedAt:f.firestore.serverTimestamp()},{merge:true});}catch(e){alert("Could not power off site: "+e.message);}}
 async function releaseSiteVersion(){if(!isAdmin||!currentPowerState.poweredOff||Date.now()<Number(currentPowerState.releaseAtMs||Infinity))return;const f=firebase();try{await f.firestore.setDoc(f.firestore.doc(f.db,"siteControl","state"),{poweredOff:false,releasedAt:f.firestore.serverTimestamp(),releasedBy:f.auth.currentUser.uid},{merge:true});}catch(e){alert("Release failed: "+e.message);}}
-function watchMyBan(user){const f=firebase();if(banWatchUnsub)banWatchUnsub();if(!user||!f)return;banWatchUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"bannedUsers",user.uid),snap=>{if(snap.exists()&&f.auth.currentUser?.uid===user.uid){f.signOut();alert("This account is currently banned from FlameBrowser.");}},e=>console.warn("[FlameBrowser] ban listener failed:",e));}
-async function checkBan(user){if(!user)return false;const f=firebase();try{const snap=await f.firestore.getDoc(f.firestore.doc(f.db,"bannedUsers",user.uid));if(!snap.exists())return false;await f.signOut();alert("This account is currently banned from FlameBrowser.");return true;}catch(e){console.warn("[FlameBrowser] ban check failed:",e);return false;}}
+function watchMyBan(user){const f=firebase();if(banWatchUnsub)banWatchUnsub();if(!user||!f)return;banWatchUnsub=f.firestore.onSnapshot(f.firestore.doc(f.db,"bannedUsers",user.uid),snap=>{if(snap.exists()&&f.auth.currentUser?.uid===user.uid){f.signOut();alert("This account is currently banned from Astral.");}},e=>console.warn("[Astral] ban listener failed:",e));}
+async function checkBan(user){if(!user)return false;const f=firebase();try{const snap=await f.firestore.getDoc(f.firestore.doc(f.db,"bannedUsers",user.uid));if(!snap.exists())return false;await f.signOut();alert("This account is currently banned from Astral.");return true;}catch(e){console.warn("[Astral] ban check failed:",e);return false;}}
 
 
 
@@ -287,6 +287,16 @@ function bootAuth() {
 
 setupPowerScreenAccess();
 bootAuth();
+
+// Astral navigation and ambient star field.
+$("#sideHome")?.addEventListener("click",()=>{showHome();document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideHome")?.classList.add("active");});
+$("#sideBrowser")?.addEventListener("click",()=>{openBrowser(tabs[activeTab]?.url||"https://www.google.com/");document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideBrowser")?.classList.add("active");});
+$("#sideShortcuts")?.addEventListener("click",()=>{showHome();$("#shortcutsSection")?.scrollIntoView({behavior:"smooth"});document.querySelectorAll(".side-link").forEach(x=>x.classList.remove("active"));$("#sideShortcuts")?.classList.add("active");});
+$("#sideSettings")?.addEventListener("click",()=>{if(browser.classList.contains("hidden"))openBrowser(tabs[activeTab]?.url||"https://www.google.com/");toggleSettings(true);});
+$("#adminBtn")?.addEventListener("click",openAdminPanel);
+$("#powerDuration")?.addEventListener("change",e=>{const n=Number(e.target.value);if(Number.isFinite(n)&&n>0){POWER_WINDOW_MS=n;localStorage.setItem("astral_power_duration",String(n));}});
+if($("#powerDuration"))$("#powerDuration").value=String(POWER_WINDOW_MS);
+(()=>{const canvas=$("#starfield"),ctx=canvas?.getContext("2d"),glow=$("#cursorGlow");if(!canvas||!ctx)return;let w=0,h=0,stars=[],mouse={x:-1000,y:-1000};const resize=()=>{w=canvas.width=innerWidth*devicePixelRatio;h=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+"px";canvas.style.height=innerHeight+"px";stars=Array.from({length:Math.min(150,Math.floor(innerWidth/9))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.35+.25,a:Math.random()*.55+.15,p:Math.random()*6.28}));};resize();addEventListener("resize",resize);addEventListener("pointermove",e=>{mouse.x=e.clientX*devicePixelRatio;mouse.y=e.clientY*devicePixelRatio;if(glow){glow.style.left=e.clientX+"px";glow.style.top=e.clientY+"px";}});const draw=t=>{ctx.clearRect(0,0,w,h);for(const s of stars){const a=s.a*(.75+.25*Math.sin(t*.0007+s.p));ctx.fillStyle="rgba(191,211,255,"+a+")";ctx.beginPath();ctx.arc(s.x,s.y,s.r*devicePixelRatio,0,Math.PI*2);ctx.fill();const dx=s.x-mouse.x,dy=s.y-mouse.y,d=Math.hypot(dx,dy);if(d<155*devicePixelRatio){ctx.strokeStyle="rgba(123,173,255,"+((1-d/(155*devicePixelRatio))*.24)+")";ctx.lineWidth=devicePixelRatio;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(mouse.x,mouse.y);ctx.stroke();}}requestAnimationFrame(draw);};requestAnimationFrame(draw);})();
 
 $("#refreshAgentBtn")?.addEventListener("click", () => sendAgentTask("refresh_status"));
 $("#syncPrefsBtn")?.addEventListener("click", () => {
@@ -457,7 +467,7 @@ async function getSharedWispUrl() {
   if (!address) {
     throw new Error("No valid Wisp host:port is configured in public/agent-config.js.");
   }
-  console.info("[FlameBrowser] Using Wisp address:", address);
+  console.info("[Astral] Using Wisp address:", address);
   return "wss://" + address + "/wisp/";
 }
 
@@ -523,7 +533,7 @@ async function bootScramjetInternal() {
   });
 
   await withTimeout(controller.wait(), 12000, "Scramjet startup timed out. Check the service-worker files and refresh.");
-  console.info("[FlameBrowser] Scramjet controller ready", controller.config);
+  console.info("[Astral] Scramjet controller ready", controller.config);
   setStatus("Scramjet ready");
 }
 
@@ -567,7 +577,7 @@ function createTab(url) {
   });
   iframe.addEventListener("error", (event) => {
     clearTimeout(loadTimer);
-    console.error("[FlameBrowser] iframe error", event);
+    console.error("[Astral] iframe error", event);
     setStatus("The site reported a loading error. Try Reload.");
   });
 
