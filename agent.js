@@ -29,6 +29,7 @@ initializeApp({
 
 const db = getFirestore();
 const active = new Set();
+const inFlight = new Set();
 const wispUrl = WISP_PUBLIC_ADDRESS ? validateWispAddress(WISP_PUBLIC_ADDRESS) : "";
 
 // Wisp is optional and is hosted separately. The local utility agent can still
@@ -140,7 +141,9 @@ const unsubscribe = db.collection(COLLECTION)
   .onSnapshot(snapshot => {
     for (const change of snapshot.docChanges()) {
       if (change.type === "added" || change.type === "modified") {
-        void processRequest(change.doc.ref, change.doc);
+        const work = processRequest(change.doc.ref, change.doc);
+        inFlight.add(work);
+        void work.finally(() => inFlight.delete(work));
       }
     }
   }, error => {
@@ -156,7 +159,7 @@ async function shutdown() {
   stopping = true;
   console.log("\n[agent] shutting down...");
   unsubscribe();
-  await Promise.allSettled([...active]);
+  await Promise.allSettled([...inFlight]);
   process.exit(0);
 }
 process.on("SIGINT", shutdown);
