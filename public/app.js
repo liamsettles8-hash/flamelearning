@@ -853,6 +853,53 @@ for (const key of ["proxy","startup","smoothLoading","compactTabs"]) {
   el?.addEventListener("change", scheduleSync);
 }
 
+
+function renderPatchNotesMarkdown(markdown) {
+  const escape = value => String(value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+  return String(markdown || "").split(/\r?\n/).map(line => {
+    const value = line.trim();
+    if (!value) return "";
+    if (value.startsWith("# ")) return "<h2>" + escape(value.slice(2)) + "</h2>";
+    if (value.startsWith("## ")) return "<h3>" + escape(value.slice(3)) + "</h3>";
+    if (value.startsWith("### ")) return "<h4>" + escape(value.slice(4)) + "</h4>";
+    if (value.startsWith("- ")) return "<li>" + escape(value.slice(2)).replace(/\`([^\`]*)\`/g, "<code>$1</code>") + "</li>";
+    return "<p>" + escape(value).replace(/\`([^\`]*)\`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") + "</p>";
+  }).join("").replace(/(?:<li>.*?<\/li>)+/gs, block => "<ul>" + block + "</ul>");
+}
+
+async function showPatchNotesOnEveryLoad() {
+  const modal = $("#patchNotesModal");
+  const content = $("#patchNotesContent");
+  if (!modal || !content) return;
+  const close = () => {
+    modal.classList.add("hidden");
+    document.body.classList.remove("patch-notes-open");
+  };
+  $("#patchNotesClose")?.addEventListener("click", close);
+  $("#patchNotesDone")?.addEventListener("click", close);
+  modal.addEventListener("click", event => { if (event.target === modal) close(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) close();
+  });
+  try {
+    const response = await fetch("/PATCH_NOTES.md?view=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error("Patch notes could not be loaded.");
+    content.innerHTML = renderPatchNotesMarkdown(await response.text());
+  } catch (error) {
+    content.innerHTML = "<p>Patch notes are temporarily unavailable. Please try again shortly.</p>";
+    console.warn("[Astral] patch notes display failed:", error);
+  }
+  // Intentionally do not persist dismissal: the prompt returns on every page load.
+  modal.classList.remove("hidden");
+  document.body.classList.add("patch-notes-open");
+  $("#patchNotesDone")?.focus();
+}
+
 window.addEventListener("beforeunload", () => { if (currentUser && !guestMode) saveCloud(); });
 
 
+
+
+showPatchNotesOnEveryLoad();
