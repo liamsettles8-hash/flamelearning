@@ -27,6 +27,7 @@ let guestMode = false;
 let syncTimer = null;
 let profileSyncUnsub = null;
 let authMode = "login";
+let initialStartupApplied = false;
 let firebaseReady = false;
 let quotaPopupShown = false;
 
@@ -149,6 +150,7 @@ function clearLocalProfileForAccountSwitch() {
   window.__flameCloudTabsRestored = false;
   renderCustomShortcuts();
   loadSettingsUI();
+  showHome();
 }
 function collectTabs() { return tabs.map(t => ({url:t.url, title:t.title || "New tab"})).slice(0, 100); }
 async function saveCloud() {
@@ -436,8 +438,10 @@ function bootAuth() {
       const profileSnap = await firebase().firestore.getDoc(profileRef).catch(error => { handleFirestoreError(error); return null; });
       if (!profileSnap?.exists()) await saveCloud();
       watchCloudProfile();
+      applyInitialStartupPreference();
       setStatus(`Signed in as ${user.displayName||user.email} · Astral sync active`);
     } else {
+      applyInitialStartupPreference();
       if(presenceTicker)clearInterval(presenceTicker);
       if(presenceUnsub)presenceUnsub();
       if(banWatchUnsub)banWatchUnsub();
@@ -471,6 +475,13 @@ function normalize(input) {
   } catch {}
   if (/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(value)) return `https://${value}`;
   return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
+}
+
+function applyInitialStartupPreference() {
+  if (initialStartupApplied) return;
+  initialStartupApplied = true;
+  if (prefs().startup === "google") openBrowser("https://www.google.com/");
+  else showHome();
 }
 
 function showHome() {
@@ -884,8 +895,7 @@ $("#shortcutForm")?.addEventListener("submit", event => {
   event.currentTarget.reset();
   scheduleSync();
 });
-if (prefs().startup === "google") openBrowser("https://www.google.com/");
-else showHome();
+showHome();
 setUserUI();
 
 // Lightweight starfield: one canvas, one animation loop, no external assets.
